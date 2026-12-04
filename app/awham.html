@@ -150,10 +150,11 @@ const $=s=>document.querySelector(s);
 const cv=$('#cv'), g=cv.getContext('2d');
 const audio=new Audio(); audio.preload='auto';
 const KEY='awham_edit_v1';
+const SONG='https://open.spotify.com/track/3tckIIJJptjCzAvRjscJuk'; // «أوهام» on Spotify
 const FONT='Lalezar, Cairo, "Segoe UI", Tahoma, sans-serif';
 
 /* ---------- state ---------- */
-const S=Object.assign({title:'أوهام',artist:'',lyrics:'',times:[],theme:0,fx:1,tsize:1,aspect:'v',src:'file',sc:'',bpm:0,boff:0},JSON.parse(localStorage.getItem(KEY)||'{}'));
+const S=Object.assign({title:'أوهام',artist:'',lyrics:'',times:[],theme:0,fx:1,tsize:1,aspect:'v',src:'sp',sc:SONG,bpm:0,boff:0},JSON.parse(localStorage.getItem(KEY)||'{}'));
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400)};
 const lines=()=>S.lyrics.split('\n').map(s=>s.trim()).filter(Boolean);
@@ -240,7 +241,7 @@ $('#scLoad').onclick=()=>loadLink($('#scUrl').value);
 $('#scUrl').onkeydown=e=>{if(e.key==='Enter')loadLink(e.target.value)};
 if(S.src==='sp'&&S.sc) loadSP(S.sc);
 else if(S.src==='sc'&&S.sc) loadSC(S.sc);
-else getSong().then(r=>{if(r&&r.blob)loadBlob(r.blob,r.name)}).catch(()=>{});
+else{$('#scUrl').value=SONG;getSong().then(r=>{if(r&&r.blob)loadBlob(r.blob,r.name)}).catch(()=>{})}
 
 /* ---------- inputs ---------- */
 $('#title').value=S.title; $('#artist').value=S.artist; $('#lyrics').value=S.lyrics;
@@ -374,7 +375,7 @@ async function startRec(o={}){
     if(!aud.length){disp.getTracks().forEach(x=>x.stop());disp=null;return toast('ما اتعلّمش «شارك صوت التاب» — جرّب تاني')}
   }else{ensureAudio();await AC.resume();aud=recDest.stream.getAudioTracks()}
   const st=new MediaStream([...cv.captureStream(30).getVideoTracks(),...aud]);
-  const types=['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  const types=['video/mp4;codecs="avc1.640028,mp4a.40.2"','video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs="avc1.42E01E,opus"','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
   rec=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:9e6}:{});
   const chunks=[]; rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
@@ -382,6 +383,7 @@ async function startRec(o={}){
     const b=new Blob(chunks,{type:rec.mimeType||'video/webm'}); const ext=(rec.mimeType||'').includes('mp4')?'mp4':'webm';
     const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=(S.title||'awham')+(recTT?'_tiktok.':'_edit.')+ext; a.click();
     if(disp){disp.getTracks().forEach(x=>x.stop());disp=null}
+    if(ext!=='mp4') setTimeout(()=>toast('المتصفح ده طلّع webm مش MP4 — حدّث Chrome أو Edge عشان يطلع MP4'),2600);
     rec=null; recEnd=0; recTT=false; cache.clear(); if(prevAspect){S.aspect=prevAspect;prevAspect=null;setAspect()}
     pause(); $('#recOn').classList.remove('on'); $('#export').textContent='⏺ صدّر فيديو'; $('#ttExport').textContent='📱 صدّر فيديو تيك توك'; toast('الفيديو نزل ✅ ('+ext+')');
   };

@@ -469,6 +469,8 @@ function dataBlob(d) { var p = d.split(','), b = atob(p[1]), u = new Uint8Array(
 
 /* ---------- profile state ---------- */
 var own = true, prof = null, tab = 'public', sel = [], cloudRows = [], others = false, rowsOk = false;
+// 9/12: the wide cover (assets/js/ds_cover.js) reads these, read-only
+window.DS_PROFILE = { get own() { return own; }, get prof() { return prof; }, get me() { return me; }, get cloud() { return cloud; }, get sb() { return sb; }, toast: toast, pickFrom: function (a, b, c) { return pickFrom(a, b, c); }, dataBlob: function (d) { return dataBlob(d); } };
 function avatarPaint(src, name) {
   var a = $('#av');
   if (src) { a.style.backgroundImage = 'url("' + src + '")'; a.textContent = ''; }
@@ -485,6 +487,7 @@ function paintHead() {
   else avatarPaint(src, name);
   $('#frB').innerHTML = !own ? '<span class="badge">' + (prof && prof.is_friend ? t('isFr') : t('youView')) + '</span>' : '';
   $('#note').innerHTML = !own ? '' : cloud ? t('cloudOn') : me ? t('cloudNo') : t('cloudGuest');
+  if (window.DSCover) window.DSCover.head();
 }
 function boot() {
   var sess = sb ? sb.auth.getSession().then(function (r) { var u = r.data && r.data.session && r.data.session.user; if (u) me = { id: u.id, username: (u.user_metadata && u.user_metadata.username) || '' }; }).catch(function () {}) : Promise.resolve();
@@ -1127,5 +1130,6 @@ boot().then(loadCloud).then(function () {
 </script>
 <script src="../assets/js/prof_board_V01.js?v=V01"></script>
 <script src="../assets/js/prof_style_V01.js?v=V01"></script>
+<script src="../assets/js/ds_cover.js?v=V01"></script>
 </body>
 </html>

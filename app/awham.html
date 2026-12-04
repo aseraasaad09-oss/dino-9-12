@@ -54,7 +54,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.7}
 </head>
 <body>
 <header>
-  <div><h1>🎬 أوهام — موشن جرافيك</h1><small>LYRIC EDIT V04 · كل كلمة بحركة · سبوتيفاي أو ساوند كلاود أو ملف، الزق الكلام، علّم التوقيت، وخد الإيديت فيديو</small></div>
+  <div><h1>🎬 أوهام — موشن جرافيك</h1><small>LYRIC EDIT V05 · الكلام من الصور · كل كلمة بحركة · سبوتيفاي أو ساوند كلاود أو ملف، الزق الكلام، علّم التوقيت، وخد الإيديت فيديو</small></div>
   <a class="btn" href="../index.html">🏠 الرئيسية</a>
 </header>
 <main>
@@ -88,9 +88,11 @@ textarea{min-height:170px;resize:vertical;line-height:1.7}
 
     <div class="card">
       <h3>2) الكلام</h3>
-      <p>الزق كلام الأغنية، كل سطر في سطر لوحده. أو استورد ملف LRC جاهز بالتوقيت.</p>
+      <p>الزق كلام الأغنية، كل سطر في سطر لوحده. أو اختار سكرين شوتس الكلمات (من سبوتيفاي مثلاً) بزرار «📷 الكلام من صور»: الصفحة بتقرا الكلام من الصور على جهازك وبتشيل السطور اللي اتكررت لأن الصور راكبة على بعض. أو استورد ملف LRC.</p>
+      <div class="kbd" id="ocrInfo"></div>
       <textarea id="lyrics" placeholder="السطر الأول&#10;السطر التاني&#10;…"></textarea>
       <div class="row" style="margin-top:8px">
+        <label class="btn gold" style="margin:0">📷 الكلام من صور<input type="file" id="ocrIn" accept="image/*" multiple hidden></label>
         <label class="btn" style="margin:0">📄 استورد LRC<input type="file" id="lrcIn" accept=".lrc,.txt" hidden></label>
         <button class="btn" id="lrcOut">💾 نزّل LRC</button>
       </div>
@@ -279,6 +281,72 @@ $('#lrcOut').onclick=()=>{
   const L=lines(); const out=L.map((l,i)=>{const t=S.times[i];if(t==null)return null;const m=Math.floor(t/60),s=(t%60).toFixed(2).padStart(5,'0');return `[${String(m).padStart(2,'0')}:${s}]${l}`}).filter(Boolean);
   if(!out.length) return toast('علّم التوقيت الأول');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/plain'})); a.download=(S.title||'awham')+'.lrc'; a.click();
+};
+
+/* ---------- words from screenshots (OCR on this device) ---------- */
+const ocrInfo=m=>$('#ocrInfo').textContent=m;
+const shotKey=f=>{const m=f.name.match(/^(.*?)(?:\s*\((\d+)\))?(\.[^.]+)?$/);return[m?m[1]:f.name,m&&m[2]?+m[2]:0]};
+const normAr=x=>x.replace(/[ً-ْـ]/g,'').replace(/[إأآا]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^ء-ي]/g,'');
+function sim(a,b){a=normAr(a);b=normAr(b);if(!a||!b)return 0;const n=a.length,m=b.length;let prev=Array.from({length:m+1},(_,j)=>j);
+  for(let i=1;i<=n;i++){const cur=[i];for(let j=1;j<=m;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}
+  return 1-prev[m]/Math.max(n,m)}
+function cleanLines(txt){
+  return txt.split(/\r?\n/).map(l=>l.replace(/[^؀-ۿ\s]/g,' ').replace(/\s+/g,' ').trim())
+    .filter(l=>(l.match(/[ء-ي]/g)||[]).length>=3);
+}
+// screenshot i+1 starts with lines that screenshot i already ended with: drop that overlap only (real repeats like a chorus stay)
+function mergeShots(shots){
+  const out=[];
+  shots.forEach(L=>{
+    let best=0, skip=0;
+    for(let s=0;s<=Math.min(2,L.length-1);s++){
+      for(let k=Math.min(out.length,L.length-s);k>0;k--){
+        let ok=true;for(let j=0;j<k;j++){if(sim(out[out.length-k+j],L[s+j])<0.7){ok=false;break}}
+        if(ok){if(k>best){best=k;skip=s}break}
+      }
+    }
+    // a half-cut first line that matched nothing is dropped only when the overlap after it matched
+    out.push(...L.slice(best?best+skip:0));
+  });
+  return out;
+}
+async function shotCanvas(file){
+  const bmp=await createImageBitmap(file), sc=Math.max(1,1440/bmp.width), w=Math.round(bmp.width*sc), h=Math.round(bmp.height*sc);
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.filter='blur(1px)';x.drawImage(bmp,0,0,w,h);x.filter='none';
+  const im=x.getImageData(0,0,w,h),d=im.data,lum=new Uint8Array(w*h),hist=new Uint32Array(256);
+  for(let i=0;i<w*h;i++){const v=(d[i*4]*0.299+d[i*4+1]*0.587+d[i*4+2]*0.114)|0;lum[i]=v;hist[v]++}
+  let acc=0,med=0;for(;med<256;med++){acc+=hist[med];if(acc>=w*h/2)break}
+  // lyrics screens: the sung line is bright, the other lines are dark, the background is in between -> both become black on white
+  const hi=med+(255-med)*0.45, lo=med*0.55;
+  for(let i=0;i<w*h;i++){const v=(lum[i]>hi||lum[i]<lo)?0:255;d[i*4]=d[i*4+1]=d[i*4+2]=v}
+  x.putImageData(im,0,0);return c;
+}
+// lines that sit at the top or bottom of most screenshots (song name, app buttons) are not lyrics
+function dropChrome(shots){
+  if(shots.length<2) return shots;
+  const strip=(pick,cut)=>{const cnt={};shots.forEach(L=>{if(L.length){const k=normAr(pick(L));cnt[k]=(cnt[k]||0)+1}});
+    shots=shots.map(L=>L.length&&cnt[normAr(pick(L))]>=Math.max(2,Math.ceil(shots.length/2))?cut(L):L)};
+  for(let r=0;r<2;r++){strip(L=>L[0],L=>L.slice(1));strip(L=>L[L.length-1],L=>L.slice(0,-1))}
+  return shots;
+}
+$('#ocrIn').onchange=async e=>{
+  const files=[...e.target.files].sort((a,b)=>{const A=shotKey(a),B=shotKey(b);return A[0]<B[0]?-1:A[0]>B[0]?1:A[1]-B[1]}); e.target.value='';
+  if(!files.length) return;
+  try{
+    ocrInfo('بيحمّل قارئ الكلام العربي… (أول مرة بس، محتاج نت)');
+    if(!window.Tesseract) await loadJS('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+    let cur=0;
+    const worker=await Tesseract.createWorker('ara',1,{logger:m=>{if(m.status==='recognizing text')ocrInfo(`بيقرا صورة ${cur}/${files.length} — ${Math.round(m.progress*100)}%`)}});
+    await worker.setParameters({tessedit_pageseg_mode:'6'});
+    const shots=[];
+    for(const f of files){cur++;const {data}=await worker.recognize(await shotCanvas(f));shots.push(cleanLines(data.text))}
+    await worker.terminate();
+    const clean=dropChrome(shots), merged=mergeShots(clean), raw=shots.reduce((s,x)=>s+x.length,0);
+    if(!merged.length) return ocrInfo('ماقدرتش أقرا كلام من الصور دي — جرّب صور أوضح');
+    $('#lyrics').value=merged.join('\n'); $('#lyrics').dispatchEvent(new Event('input'));
+    ocrInfo(`✅ اتقرا ${merged.length} سطر من ${files.length} صور (اتشال ${raw-merged.length} سطر متكرر). راجع الكلام وصلّح أي حرف غلط قبل التوقيت.`);
+    toast('الكلام اتحط من الصور ✅ راجعه');
+  }catch(err){ocrInfo('حصلت مشكلة في قراءة الصور: '+(err&&err.message||err));}
 };
 
 /* ---------- lines list ---------- */

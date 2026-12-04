@@ -54,7 +54,7 @@ textarea{min-height:170px;resize:vertical;line-height:1.7}
 </head>
 <body>
 <header>
-  <div><h1>🎬 أوهام — موشن جرافيك</h1><small>LYRIC EDIT V02 · سبوتيفاي أو ساوند كلاود أو ملف، الزق الكلام، علّم التوقيت، وخد الإيديت فيديو</small></div>
+  <div><h1>🎬 أوهام — موشن جرافيك</h1><small>LYRIC EDIT V03 · كاتس لكل سطر · سبوتيفاي أو ساوند كلاود أو ملف، الزق الكلام، علّم التوقيت، وخد الإيديت فيديو</small></div>
   <a class="btn" href="../index.html">🏠 الرئيسية</a>
 </header>
 <main>
@@ -110,6 +110,8 @@ textarea{min-height:170px;resize:vertical;line-height:1.7}
 
     <div class="card">
       <h3>4) الستايل</h3>
+      <label>نوع الإيديت</label>
+      <select id="mode"><option value="cuts">🎬 كاتس: مشهد كامل لكل سطر</option><option value="words">✍️ كلمة بكلمة</option></select>
       <label>الألوان</label>
       <select id="theme">
         <option value="0">🌌 سراب بنفسجي</option>
@@ -161,14 +163,14 @@ const lines=()=>S.lyrics.split('\n').map(s=>s.trim()).filter(Boolean);
 const fmt=s=>{s=Math.max(0,s||0);const m=Math.floor(s/60),x=Math.floor(s%60);return m+':'+String(x).padStart(2,'0')};
 
 /* ---------- audio graph ---------- */
-let AC,an,src,recDest,fq;
+let AC,an,src,recDest,fq,gain;
 function ensureAudio(){
   if(AC) return;
   AC=new (window.AudioContext||window.webkitAudioContext)();
   src=AC.createMediaElementSource(audio);
   an=AC.createAnalyser(); an.fftSize=1024; an.smoothingTimeConstant=.55;
-  src.connect(an); an.connect(AC.destination);
-  recDest=AC.createMediaStreamDestination(); src.connect(recDest);
+  gain=AC.createGain(); src.connect(gain); gain.connect(an); an.connect(AC.destination);
+  recDest=AC.createMediaStreamDestination(); gain.connect(recDest);
   fq=new Uint8Array(an.frequencyBinCount);
 }
 
@@ -255,6 +257,7 @@ $('#lyrics').oninput=e=>{
   cache.clear(); save(); renderList();
 };
 $('#theme').onchange=e=>{S.theme=+e.target.value;save()};
+$('#mode').value=S.mode||'cuts'; $('#mode').onchange=e=>{S.mode=e.target.value;save()};
 $('#fx').oninput=e=>{S.fx=+e.target.value;save()};
 $('#tsize').oninput=e=>{S.tsize=+e.target.value;cache.clear();save()};
 
@@ -665,18 +668,153 @@ function drawHUD(T,t){
   g.restore();
 }
 
+/* ---------- CUTS: every line gets its own keyframed scene ---------- */
+const cR=i=>{const s=Math.sin(i*12.9898+78.233)*43758.5453;return s-Math.floor(s)};
+const lerp=(a,b,x)=>a+(b-a)*x;
+const ei=x=>Math.pow(cl(x),3), eio=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+function kf(t,keys){if(t<=keys[0][0])return keys[0][1];for(let i=1;i<keys.length;i++){const[a,va]=keys[i-1],[b,vb,e]=keys[i];if(t<=b)return lerp(va,vb,(e||eio)((t-a)/(b-a)))}return keys[keys.length-1][1]}
+const fitCache=new Map();
+function fitText(txt,maxW,base,maxRows){
+  const key=txt+'|'+(maxW|0)+'|'+(base|0)+'|'+maxRows; if(fitCache.has(key)) return fitCache.get(key);
+  let size=base, rows=[];
+  for(let k=0;k<12;k++){
+    g.font=`${size}px ${FONT}`; rows=[]; let cur='';
+    txt.split(/\s+/).forEach(w=>{const tr=cur?cur+' '+w:w; if(cur&&g.measureText(tr).width>maxW){rows.push(cur);cur=w}else cur=tr}); if(cur)rows.push(cur);
+    if(rows.length<=maxRows&&rows.every(r=>g.measureText(r).width<=maxW)) break; size*=0.88;
+  }
+  const f={size,rows,w:Math.max(...rows.map(r=>{g.font=`${size}px ${FONT}`;return g.measureText(r).width}))};
+  if(fitCache.size>400) fitCache.clear(); fitCache.set(key,f); return f;
+}
+function cText(ctx,txt,x,y,base,fill,o={}){
+  const f=fitText(txt,o.maxW||CX.MW,base,o.rows||3);
+  ctx.font=`${f.size}px ${FONT}`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.direction='rtl';
+  const lh=f.size*1.22;
+  f.rows.forEach((r,i)=>{const yy=y+(i-(f.rows.length-1)/2)*lh;
+    if(o.glow){ctx.shadowColor=o.glow;ctx.shadowBlur=o.blur||f.size*0.25}
+    if(o.dash!=null){ctx.setLineDash([f.w*6*o.dash,f.w*6])}
+    if(o.stroke){ctx.lineWidth=o.lw||Math.max(3,f.size*0.025);ctx.strokeStyle=o.stroke;ctx.strokeText(r,x,yy)}
+    if(o.dash!=null) ctx.setLineDash([]);
+    if(fill){ctx.fillStyle=fill;ctx.fillText(r,x,yy)}
+    ctx.shadowBlur=0;});
+  return f;
+}
+const CX={W:1080,H:1920,m:1080,cx:540,cy:960,MW:900};
+function cBG(c1,c2){const gr=g.createLinearGradient(0,0,0,CX.H);gr.addColorStop(0,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(0,0,CX.W,CX.H)}
+function cGlow(x,y,r,c,a){g.save();g.globalCompositeOperation='lighter';const rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,c);rg.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=a;g.fillStyle=rg;g.fillRect(x-r,y-r,r*2,r*2);g.restore()}
+const bufA=document.createElement('canvas'), bufB=document.createElement('canvas');
+let sprKey='';
+function sprite(txt,base){
+  const {W,m}=CX, h=Math.round(m*0.75), key=txt+'|'+W+'|'+base;
+  if(sprKey!==key){bufB.width=W;bufB.height=h;const s=bufB.getContext('2d');s.clearRect(0,0,W,h);cText(s,txt,CX.cx,h/2,base,'#fff',{rows:2});sprKey=key}
+  return bufB;
+}
+const halfBeat=t=>Math.floor((t-(S.boff||0))/((60/(S.bpm||96))/2));
+const CUTS=[
+// 0 light slit opens on the line
+(c)=>{const{W,H,m,cx,cy}=CX;g.fillStyle='#000';g.fillRect(0,0,W,H);
+  const h=kf(c.lt,[[0,0],[0.7,m*0.55,eo],[1.6,m*0.6],[2.2,H*1.05,ei]]), w=kf(c.lt,[[0,0],[0.4,W,eo]]);
+  g.save();g.beginPath();g.rect(W/2-w/2,cy-h/2,w,h);g.clip();cBG(c.T.b1,c.P.pk+'66');cGlow(cx,cy,m*0.65,c.P.pk,0.6);
+  const s=kf(c.lt,[[0.2,1.5],[1.3,1,eo]]);g.save();g.translate(cx,cy);g.scale(s,s);cText(g,c.txt,0,0,m*0.15,c.P.wh,{glow:c.P.go,blur:50});g.restore();g.restore();
+  g.fillStyle=c.P.wh;g.globalAlpha=0.9;g.fillRect(W/2-w/2,cy-h/2-3,w,6);g.fillRect(W/2-w/2,cy+h/2-3,w,6);g.globalAlpha=1},
+// 1 kinetic grid: the line repeats in sliding rows, the real one in the middle
+(c)=>{const{W,H,m,cx,cy}=CX;cBG(c.T.b1,c.T.b2);
+  const small=m*0.075; g.font=`${small}px ${FONT}`; const tw=g.measureText(c.txt).width+small*1.2;
+  for(let r=0;r<12;r++){const y=H*(r+0.5)/12;if(Math.abs(y-cy)<m*0.2)continue;const dir=r%2?1:-1, x0=cx+dir*(c.lt*m*0.4)+r*90;
+    g.globalAlpha=0.3;for(let k=-3;k<=3;k++)cText(g,c.txt,x0+k*tw,y,small,null,{stroke:r%2?c.P.pu:c.P.pk,lw:3,maxW:9999,rows:1})}
+  g.globalAlpha=1;const s=kf(c.lt,[[0,0.6],[0.4,1,back]])*(1+0.1*pulse);
+  g.save();g.translate(cx,cy);g.scale(s,s);cText(g,c.txt,0,0,m*0.13,c.P.go,{glow:c.P.go,blur:30});g.restore()},
+// 2 portal circle with beat rings
+(c)=>{const{W,H,m,cx,cy}=CX;cBG('#05020f',c.T.b1);
+  const R0=kf(c.lt,[[0,0],[0.6,m*0.42,back]]);
+  g.save();g.beginPath();g.arc(cx,cy,R0,0,7);g.clip();const gr=g.createLinearGradient(0,cy-R0,0,cy+R0);gr.addColorStop(0,c.P.pk);gr.addColorStop(1,c.P.pu);g.fillStyle=gr;g.fillRect(0,0,W,H);g.restore();
+  for(let i=0;i<4;i++){const ph=((c.lt/(60/(S.bpm||96)))+i/4)%1;g.strokeStyle=c.P.go;g.globalAlpha=(1-ph)*0.7;g.lineWidth=10*(1-ph);g.beginPath();g.arc(cx,cy,R0+ph*m*0.55,0,7);g.stroke()}
+  g.globalAlpha=1;g.save();g.translate(cx,cy);g.rotate(c.t*0.8);g.setLineDash([30,24]);g.strokeStyle=c.P.wh;g.lineWidth=6;g.beginPath();g.arc(0,0,R0+50,0,7);g.stroke();g.setLineDash([]);g.restore();
+  const s=(1+0.16*pulse)*kf(c.lt,[[0.15,0],[0.6,1,back]]);g.save();g.translate(cx,cy);g.scale(s,s);cText(g,c.txt,0,0,m*0.11,c.P.wh,{glow:'#000',blur:30,maxW:m*0.95});g.restore()},
+// 3 glitch slices + rgb split
+(c)=>{const{W,H,m,cy}=CX;g.fillStyle='#000';g.fillRect(0,0,W,H);
+  const spr=sprite(c.txt,m*0.14), sh=spr.height, n=30, s=sh/n, y0=cy-sh/2, seed=Math.floor(c.t*15), amp=(c.lt<0.5?260:40)+220*pulse;
+  bufA.width=W;bufA.height=H;const b=bufA.getContext('2d');
+  [[c.P.cy,-14],[c.P.pk,14],[c.P.wh,0]].forEach(([col,dx])=>{b.clearRect(0,0,W,H);
+    for(let i=0;i<n;i++){const off=(cR(seed*31+i)-.5)*amp*(cR(seed+i*7)>.55?1:0.1);b.drawImage(spr,0,i*s,W,s,off+dx,y0+i*s,W,s)}
+    b.globalCompositeOperation='source-atop';b.fillStyle=col;b.fillRect(0,0,W,H);b.globalCompositeOperation='source-over';
+    g.globalCompositeOperation=dx?'lighter':'source-over';g.drawImage(bufA,0,0)});
+  g.globalCompositeOperation='source-over';
+  for(let i=0;i<6;i++){g.fillStyle=cR(seed+i)>.5?c.P.cy:c.P.pk;g.globalAlpha=0.5;g.fillRect(0,cR(seed*3+i)*H,W,cR(seed*5+i)*14+2)}g.globalAlpha=1},
+// 4 mirage: the line above the horizon, rippling reflection below
+(c)=>{const{W,H,m,cx}=CX;cBG(c.T.b1,'#0a0a2a');const hz=H*0.58;
+  cGlow(cx,hz-m*0.3,m*0.5,c.P.go,0.55);g.fillStyle='#ffb347';g.globalAlpha=0.8;g.beginPath();g.arc(cx,hz-m*0.3,m*0.15,0,7);g.fill();g.globalAlpha=1;
+  const rise=kf(c.lt,[[0,m*0.13],[0.9,0,eo]]);cText(g,c.txt,cx,hz-m*0.17+rise,m*0.12,c.P.wh,{glow:c.P.pk,blur:40,rows:2});
+  bufA.width=W;bufA.height=Math.ceil(hz);bufA.getContext('2d').drawImage(cv,0,0);
+  g.fillStyle='#0a0620';g.fillRect(0,hz,W,H-hz);
+  for(let y=0;y<H-hz;y+=4){const src=hz-1-y;if(src<0)break;g.globalAlpha=0.55*(1-y/(H-hz));g.drawImage(bufA,0,src,W,4,Math.sin(y*0.05+c.t*6)*(6+y*0.03),hz+y,W,4)}
+  g.globalAlpha=1;g.fillStyle=c.P.go;g.fillRect(0,hz-2,W,4)},
+// 5 hand-drawn outline, then it fills
+(c)=>{const{W,H,m,cx,cy}=CX;cBG('#030712','#111827');
+  const p=kf(c.lt,[[0,0],[Math.min(1.5,c.D*0.6),1,eio]]);
+  cText(g,c.txt,cx,cy,m*0.13,null,{stroke:c.P.cy,lw:6,glow:c.P.cy,blur:25,dash:p});
+  g.globalAlpha=kf(c.lt,[[Math.min(1.3,c.D*0.5),0],[Math.min(1.9,c.D*0.75),1]]);cText(g,c.txt,cx,cy,m*0.13,c.P.wh,{glow:c.P.cy});g.globalAlpha=1;
+  for(let i=0;i<40;i++){const a=cR(i)*7,d=(c.lt*500*cR(i+9))%(m*0.65);g.fillStyle=i%2?c.P.cy:c.P.go;g.globalAlpha=1-d/(m*0.65);g.fillRect(cx+Math.cos(a)*d,cy+Math.sin(a)*d,5,5)}g.globalAlpha=1},
+// 6 tunnel of the line flying at the camera, the real line lands in front
+(c)=>{const{W,H,m,cx,cy}=CX;g.fillStyle='#000';g.fillRect(0,0,W,H);const N=14;
+  for(let i=N-1;i>=0;i--){const z=(i+c.lt*2)%N,s=Math.pow(1.3,z)*0.05;g.save();g.translate(cx,cy);g.rotate(z*0.1+c.t*0.3);g.scale(s,s);g.globalAlpha=cl(z/4)*cl((N-z)/3)*0.6;
+    cText(g,c.txt,0,0,m*0.3,null,{stroke:[c.P.pu,c.P.pk,c.P.go,c.P.cy][i%4],lw:10,maxW:m*2});g.restore()}
+  g.globalAlpha=1;const s=kf(c.lt,[[0,0.2],[0.5,1,back]]);g.save();g.translate(cx,cy);g.scale(s,s);cText(g,c.txt,0,0,m*0.12,c.P.wh,{glow:c.P.pk,blur:40});g.restore()},
+// 7 kaleidoscope + the line stamps on every beat
+(c)=>{const{W,H,m,cx,cy}=CX;cBG(c.T.b1,'#000');g.save();g.translate(cx,cy);
+  for(let k=0;k<12;k++){g.save();g.rotate(k*Math.PI/6+c.t*0.5);g.fillStyle=k%2?c.P.pu:c.P.pk;g.globalAlpha=0.3+0.4*pulse;g.beginPath();g.moveTo(0,0);g.lineTo(m*0.13+pulse*m*0.1,H*0.5);g.lineTo(-m*0.13,H*0.5);g.fill();g.restore()}
+  g.restore();g.globalAlpha=1;const s=1+1.2*pulse*pulse, rot=(halfBeat(c.t)%2?0.05:-0.05)*pulse;
+  g.save();g.translate(cx,cy);g.rotate(rot);g.scale(s,s);cText(g,c.txt,0,0,m*0.12,c.P.go,{glow:'#000',blur:40,stroke:'#000',lw:10});g.restore()},
+// 8 the words of the line rain down, then the full line drops in
+(c)=>{const{W,H,m,cx,cy}=CX;cBG('#020617',c.T.b1);const ws=c.txt.split(/\s+/);
+  for(let i=0;i<60;i++){const x=cR(i)*W,sp=m*(0.45+cR(i+3)*0.8),y=((c.lt*sp+cR(i+7)*H)%(H+200))-100,sz=m*(0.035+cR(i+11)*0.05);
+    g.globalAlpha=0.2+cR(i+5)*0.45;g.font=`${sz}px ${FONT}`;g.textAlign='center';g.direction='rtl';g.fillStyle=i%3?c.P.pu:c.P.cy;g.fillText(ws[i%ws.length],x,y)}
+  g.globalAlpha=1;const drop=kf(c.lt,[[0.25,-H*0.5],[1.05,0,bounce]]);
+  if(c.lt>1&&c.lt<1.6){const p=(c.lt-1)/0.6;g.strokeStyle=c.P.go;g.globalAlpha=1-p;g.lineWidth=16*(1-p);g.beginPath();g.ellipse(cx,cy+m*0.15,p*m*0.8,p*m*0.15,0,0,7);g.stroke();g.globalAlpha=1}
+  if(c.lt>0.25)cText(g,c.txt,cx,cy+drop,m*0.13,c.P.wh,{glow:c.P.go,blur:45})},
+// 9 the line breaks into 4 pieces that fly apart and come back
+(c)=>{const{W,H,m,cx,cy}=CX;cBG('#18181b','#000');
+  const sp=kf(c.lt,[[0,0],[0.3,m*0.12,eo],[Math.max(0.8,c.D-0.6),m*0.18],[Math.max(1,c.D-0.1),0,eio]])+pulse*m*0.05;
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy],i)=>{g.save();g.translate(sx*sp,sy*sp);g.translate(cx,cy);g.rotate(sx*sy*sp*0.0009);g.translate(-cx,-cy);
+    g.beginPath();g.rect(sx<0?0:cx,sy<0?0:cy,sx<0?cx:W-cx,sy<0?cy:H-cy);g.clip();g.fillStyle=i%3?'#27272a':'#3f3f46';g.fillRect(cx-m*0.45,cy-m*0.28,m*0.9,m*0.56);
+    cText(g,c.txt,cx,cy,m*0.12,i%2?c.P.go:c.P.wh,{maxW:m*0.82});g.restore()})},
+// 10 strobe: framing cuts on every half beat
+(c)=>{const{W,H,m,cx,cy}=CX;const k=halfBeat(c.t),inv=k%2;cBG(inv?c.P.go:'#000',inv?'#f59e0b':c.T.b1);g.save();g.translate(cx,cy);
+  for(let i=0;i<48;i++){const a=i/48*Math.PI*2,r0=m*0.28+cR(k*48+i)*m*0.18;g.strokeStyle=inv?'#0008':'#fff6';g.lineWidth=4;g.beginPath();g.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);g.lineTo(Math.cos(a)*H,Math.sin(a)*H);g.stroke()}
+  const s=[1.35,0.9,1.15,0.8][((k%4)+4)%4],r=[0,-0.1,0.08,0][((k%4)+4)%4];g.rotate(r);g.scale(s,s);cText(g,c.txt,0,0,m*0.12,inv?'#000':c.P.wh,{glow:inv?null:c.P.pk});g.restore()},
+// 11 the line turns to dust as it ends
+(c)=>{const{W,H,m,cx,cy}=CX;cBG(c.T.b1,'#000');cGlow(cx,cy,m*0.55,c.P.pu,0.4);
+  const d=c.D>1.6?kf(c.lt,[[c.D-1.1,0],[c.D,1,eio]]):0, a=kf(c.lt,[[0,0],[0.35,1]]);
+  g.globalAlpha=a*(1-d);const sc=kf(c.lt,[[0,1.25],[0.6,1,eo]]);g.save();g.translate(cx,cy);g.scale(sc,sc);cText(g,c.txt,0,0,m*0.13,c.P.wh,{glow:c.P.pk,blur:45});g.restore();
+  for(let i=0;i<220;i++){const x=cx+(cR(i)-.5)*m*0.7+d*(cR(i+2)*m*0.8-m*0.2),y=cy+(cR(i+1)-.5)*m*0.25-d*(cR(i+3)*m*0.65+m*0.1);
+    g.fillStyle=i%4?c.P.wh:c.P.go;g.globalAlpha=d*(1-d)*1.8;g.fillRect(x,y,4,4)}g.globalAlpha=1},
+];
+function drawCut(T,co,t){
+  const W=cv.width,H=cv.height,m=Math.min(W,H),tt=ttOn()&&H>W;
+  Object.assign(CX,{W,H,m,cx:tt?W*0.45:W/2,cy:H*(tt?0.44:0.5),MW:W*(tt?0.72:0.86)});
+  const P={pu:T.a1,pk:T.a2,go:T.hi,wh:T.txt,cy:S.theme===2?'#fb923c':'#22d3ee'};
+  const c={txt:co.o.text,lt:co.lt,t,D:co.D,T,P};
+  g.save();
+  const z=kf(co.lt,[[0,1.3],[0.28,1,eo]]), sh=pulse*m*0.012*S.fx;
+  g.translate(W/2+(Math.random()-.5)*sh,H/2+(Math.random()-.5)*sh);g.scale(z,z);g.translate(-W/2,-H/2);
+  g.setLineDash([]);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;
+  CUTS[co.o.k%CUTS.length](c);
+  g.restore();
+  if(co.lt<0.16){g.fillStyle='#fff';g.globalAlpha=(1-co.lt/0.16)*Math.min(1,S.fx);g.fillRect(0,0,W,H);g.globalAlpha=1}
+}
+
 /* ---------- main loop ---------- */
 let lastT=performance.now(), drawn=-1, lastLine=-1;
 function frame(now){
   const dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
   const W=cv.width,H=cv.height, T=THEMES[S.theme]||THEMES[0], t=curT(), rt=now/1000;
   analyse(dt,rt,t);
-  drawBG(T,rt,dt);
+  const TL=timeline(); let co=null;
+  if(S.mode!=='words') for(let k=0;k<TL.length;k++){const o=TL[k],nx=TL[k+1],ce=nx?nx.start:o.end+1.2;if(t>=o.start&&t<ce){co={o,lt:t-o.start,D:ce-o.start};break}}
+  if(co) drawCut(T,co,t); else drawBG(T,rt,dt);
   // camera punch
   g.save();
   const sh=shake+hit*0.8, sx=(Math.random()-.5)*sh*W*0.014*S.fx, sy=(Math.random()-.5)*sh*W*0.014*S.fx, z=1+pulse*0.035*S.fx+hit*0.06*S.fx;
   g.translate(W/2+sx,H/2+sy); g.scale(z,z); g.rotate(Math.sin(rt*0.5)*0.008*S.fx+hit*0.02*S.fx*(lastLine%2?1:-1)); g.translate(-W/2,-H/2);
-  const TL=timeline();
   if(!TL.length){
     drawTitle(T,rt,1,hasSong()?(lines().length?'علّم التوقيت من خطوة 3 🎯':'الزق الكلام في خطوة 2 ✍️'):'حط لينك ساوند كلاود أو ارفع الأغنية من خطوة 1 🎵');
   }else{
@@ -684,14 +822,15 @@ function frame(now){
     if(t<first) drawTitle(T,rt,cl((first-t)/0.6));
     if(t>last+0.4) drawTitle(T,rt,cl((t-last-0.4)/0.8));
     let cur=-1, curK=-1;
-    TL.forEach(o=>{if(t>=o.start-0.05&&t<o.end+0.45){drawLine(T,o,t);if(t<o.end&&t>=o.start){cur=o.i;curK=o.k}}});
+    if(co){cur=co.o.i;curK=co.o.k}
+    else TL.forEach(o=>{if(t>=o.start-0.05&&t<o.end+0.45){drawLine(T,o,t);if(t<o.end&&t>=o.start){cur=o.i;curK=o.k}}});
     // every new line lands with a hit: flash, shake, ring
     if(curK!==lastLine){if(curK>=0&&!isPaused()){hit=1;rings.push({r:0,a:1})}lastLine=curK}
     const mk=syncing?'s'+syncIdx+'|'+S.times.filter(x=>x!=null).length:cur;
     if(mk!==drawn){drawn=mk;markCur(syncing?syncIdx:cur)}
   }
   g.restore();
-  drawHUD(T,t);
+  if(!co) drawHUD(T,t);
   // flash + line hit + vignette
   if(flash>0.01){g.fillStyle=T.hi;g.globalAlpha=flash*0.12*S.fx;g.fillRect(0,0,W,H);g.globalAlpha=1}
   if(hit>0.05){g.fillStyle='#fff';g.globalAlpha=Math.pow(hit,3)*0.35*Math.min(1,S.fx);g.fillRect(0,0,W,H);g.globalAlpha=1}
@@ -707,6 +846,10 @@ function frame(now){
     g.fillStyle='rgba(255,0,80,.28)'; g.fillRect(W*0.84,H*0.36,W*0.16,H*0.5); g.fillRect(0,H*0.8,W,H*0.2); g.fillRect(W*0.25,0,W*0.5,H*0.07);
     g.fillStyle='#fff'; g.font=`${W*0.03}px Cairo, sans-serif`; g.textAlign='center'; g.fillText('زراير تيك توك',W/2,H*0.9);
   }
+  // sound fades out over the last 5 seconds (of the song, or of the TikTok clip)
+  {const end=(rec&&recEnd)?recEnd:dur(); const v=end?cl((end-t)/5):1;
+   if(gain) gain.gain.value=useSC()?1:v;
+   if(useSC()&&SCW.setVolume&&Math.abs(v-(frame.vol??1))>0.02){frame.vol=v;SCW.setVolume(Math.round(v*100))}}
   // ui
   const d=dur(); if(d&&document.activeElement!==seek) seek.value=t/d;
   $('#time').textContent=fmt(t)+' / '+fmt(d);

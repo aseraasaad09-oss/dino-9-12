@@ -78,7 +78,7 @@
   $('goNet').onclick = function () { online({ kind: 'normal' }); };
 
   function begin(cfg, st) {
-    CFG = cfg; seats = st; G = X.newGame(cfg); sel = -1; busy = false; $('end').hidden = true;
+    CFG = cfg; seats = st; G = X.newGame(cfg); sel = -1; busy = false; tally = {}; $('end').hidden = true;
     show('game'); $('gname').textContent = G.name; draw(); loop();
   }
   function mySeat() { if (NET) return seats.indexOf(NET.room.me); return -1; }
@@ -137,11 +137,44 @@
   };
   function abText(t) { var a = P[t] && P[t].ab; if (!a) return ''; var s = []; if (a.absorb) s.push(T('swallows next to it', 'بتبلع اللي جنبها')); if (a.free) s.push(T('free swallow', 'البلع ببلاش')); if (a.ghost) s.push(T('passes through', 'بتعدّي من فوق')); if (a.immune) s.push(T('can\'t be eaten', 'ما بتتاكلش')); if (a.convert) s.push(T('turns what it eats', 'بتحوّل اللي تاكله')); if (a.bomb) s.push(T('explodes', 'بتنفجر')); if (a.royal) s.push(T('royal', 'ملكية')); return s.length ? ' · ' + s.join(' · ') : ''; }
   function info(s) { $('info').textContent = s || ''; }
+  var RATE = {
+    brill: ['💎', 'Brilliant!!', 'عبقرية!!', '#22d3ee'], best: ['⭐', 'Best move', 'أحسن نقلة', '#22c55e'], great: ['👍', 'Great', 'ممتازة', '#4ade80'],
+    good: ['✅', 'Good', 'كويسة', '#a3e635'], inacc: ['⚠️', 'Inaccuracy', 'مش دقيقة', '#facc15'], mistake: ['❓', 'Mistake', 'غلطة', '#fb923c'],
+    blunder: ['⛔', 'Blunder', 'بلندر — غلطة فادحة', '#ef4444'], miss: ['🎯', 'Missed win', 'ضيّعت فرصة', '#f472b6']
+  };
+  var tally = {};
+  function sqRect(i) { var e = $('bd').querySelector('[data-i="' + i + '"]'); return e && e.getBoundingClientRect(); }
+  function badge(i, r) {
+    var R = sqRect(i), d = RATE[r]; if (!R || !d) return;
+    var b = document.createElement('div');
+    b.setAttribute('style', 'position:fixed;z-index:40;left:' + (R.left + R.width / 2) + 'px;top:' + (R.top - 6) + 'px;transform:translate(-50%,-100%);background:' + d[3] + ';color:#0b1020;font-weight:900;font-size:13px;padding:4px 9px;border-radius:999px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.4);pointer-events:none;transition:opacity .4s,transform .4s');
+    b.textContent = d[0] + ' ' + T(d[1], d[2]); document.body.appendChild(b);
+    setTimeout(function () { b.style.opacity = '0'; b.style.transform = 'translate(-50%,-160%)'; }, 1600); setTimeout(function () { b.remove(); }, 2100);
+  }
+  // the king breaks in two halves when it is eaten
+  function breakKing(i, c) {
+    var R = sqRect(i); if (!R) return; var px = R.width, html = pieceHTML(c, px);
+    [0, 1].forEach(function (h) {
+      var d = document.createElement('div');
+      d.setAttribute('style', 'position:fixed;z-index:41;left:' + R.left + 'px;top:' + R.top + 'px;width:' + px + 'px;height:' + px + 'px;display:grid;place-items:center;pointer-events:none;clip-path:' + (h ? 'inset(0 0 0 50%)' : 'inset(0 50% 0 0)') + ';transition:transform 1.3s cubic-bezier(.2,.7,.3,1),opacity 1.3s');
+      d.innerHTML = html; document.body.appendChild(d);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { d.style.transform = 'translate(' + (h ? 1 : -1) * px * 0.7 + 'px,' + px * 0.9 + 'px) rotate(' + (h ? 28 : -28) + 'deg)'; d.style.opacity = '0'; }); });
+      setTimeout(function () { d.remove(); }, 1400);
+    });
+    var crack = document.createElement('div');
+    crack.setAttribute('style', 'position:fixed;z-index:42;left:' + (R.left + px / 2 - 2) + 'px;top:' + R.top + 'px;width:4px;height:' + px + 'px;background:linear-gradient(#fff,#facc15);box-shadow:0 0 14px #facc15;pointer-events:none;transition:opacity .5s');
+    document.body.appendChild(crack); setTimeout(function () { crack.style.opacity = '0'; }, 250); setTimeout(function () { crack.remove(); }, 800);
+  }
   function play(f, t, k, mine) {
+    var who = G.turn, rate = X.rate(G, who, f, t, k), human = seats[who] !== 'ai';
     var ev = X.apply(G, f, t, k), fx = {};
+    if (rate && human) { tally[who] = tally[who] || {}; tally[who][rate] = (tally[who][rate] || 0) + 1; }
     ev.forEach(function (e) { if (e.boom != null) { fx[e.boom] = 1; } if (e.out != null) info('💥 ' + nameOf(e.out) + T(' is out!', ' خرج!')); if (e.swallow != null) info('😋 ' + T('Swallowed!', 'اتبلعت!')); });
     if (mine && NET) NET.room.send('mv', { n: G.n - 1, f: f, t: t, k: k });
-    draw(fx); if (G.over) return finish(); loop();
+    draw(fx);
+    ev.forEach(function (e) { if (e.dead != null && P[e.t] && P[e.t].royal) breakKing(e.dead, { t: e.t, o: e.o }); });
+    if (rate && (human || rate === 'brill' || rate === 'blunder')) badge(k ? f : t, rate);
+    if (G.over) return finish(); loop();
   }
   function loop() {
     if (!G || G.over) return;
@@ -154,7 +187,8 @@
   function finish() {
     var w = G.win, me = viewer(), won = w >= 0 && isMine(w);
     $('eT').textContent = w < 0 ? T('Draw!', 'تعادل!') : (won && (NET || S.vs === 'ai') ? T('You win! 🏆', 'كسبت! 🏆') : nameOf(w) + T(' wins!', ' كسب!'));
-    $('eS').textContent = G.name;
+    var tl = seats.map(function (s, i) { return tally[i] && s !== 'ai' ? '<div><i class="dot" style="background:' + X.COLS[i].bg + '"></i> ' + Object.keys(RATE).filter(function (r) { return tally[i][r]; }).map(function (r) { return RATE[r][0] + ' ' + tally[i][r]; }).join('  ') + '</div>' : ''; }).join('');
+    $('eS').innerHTML = esc(G.name) + (tl ? '<div style="margin-top:8px;line-height:2">' + tl + '</div>' : '');
     if (G.vi != null && G.vi >= 0 && (won || S.vs === 'local')) { S.done[G.vi] = 1; store.set('chx_done', S.done); }
     if (inOrder && G.vi === S.order % X.TOTAL) { S.order = (S.order + 1) % X.TOTAL; store.set('chx_next', S.order); }
     $('eNext').hidden = !inOrder || !!NET; $('eAgain').hidden = !!NET && !NET.room.isHost;

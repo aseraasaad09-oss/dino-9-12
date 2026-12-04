@@ -278,27 +278,37 @@
 
   // ---------------- AI ----------------
   function val(c) { return c ? (PIECES[c.t] ? (royal(c) ? 1000 : PIECES[c.t].v) : 3) : 0; }
-  function aiMove(G, p) {
-    var mv = allMoves(G, p); if (!mv.length) return null;
+  function aiMove(G, p) { var L = scoreMoves(G, p, 0.6), best = null; L.forEach(function (m) { if (!best || m.s > best.s) best = m; }); return best ? best.m : null; }
+  function scoreMoves(G, p, noise) {
+    var mv = allMoves(G, p), res = []; if (!mv.length) return res;
     var hit = {}; for (var i = 0; i < G.c.length; i++) { var c = G.c[i]; if (c && c.o !== p) gen(G, i).forEach(function (j) { hit[j] = 1; }); }
     var mine = {}; for (var k = 0; k < G.c.length; k++) { var d = G.c[k]; if (d && d.o === p) gen(G, k).forEach(function (j) { mine[j] = (mine[j] || 0) + 1; }); }
-    var best = null, bs = -1e9;
     mv.forEach(function (m) {
-      var pc = G.c[m[0]], q = G.c[m[1]], s = Math.random() * 0.6;
+      var pc = G.c[m[0]], q = G.c[m[1]], s = Math.random() * noise;
       if (q) s += val(q) * 10;
-      if (m[2]) { s += 4 + (PIECES[pc.t].ab.free ? 6 : 0) + (hit[m[0]] ? val(pc) * 2 : 0); if (s > bs) { bs = s; best = m; } return; }
+      if (m[2]) { s += 4 + (PIECES[pc.t].ab.free ? 6 : 0) + (hit[m[0]] ? val(pc) * 2 : 0); res.push({ m: m, s: s, sac: false, king: royal(q) }); return; }
       if (hit[m[1]]) s -= (royal(pc) ? 5000 : val(pc) * (mine[m[1]] > 1 ? 4 : 8));
       if (hit[m[0]]) s += royal(pc) ? 4000 : val(pc) * 5;
       if (PIECES[pc.t].pawn && farEdge(G, p, m[1])) s += 60;
       if (G.r.atomic && q) { var W = G.W, x = m[1] % W, y = Math.floor(m[1] / W); for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { var nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= G.H) continue; var z = G.c[ny * W + nx]; if (z && royal(z)) s += z.o === p ? -8000 : 3000; else if (z && !PIECES[z.t].pawn) s += z.o === p ? -val(z) * 8 : val(z) * 8; } }
       if (G.r.koth && royal(pc)) { var cx = (G.W - 1) / 2, cy = (G.H - 1) / 2; s += (Math.hypot(m[0] % G.W - cx, Math.floor(m[0] / G.W) - cy) - Math.hypot(m[1] % G.W - cx, Math.floor(m[1] / G.W) - cy)) * 3; }
       if (!q && !royal(pc)) { var f = G.pl[p].f, fx = (m[1] % G.W - m[0] % G.W) * f.x + (Math.floor(m[1] / G.W) - Math.floor(m[0] / G.W)) * f.y; s += fx * 0.15; }
-      if (s > bs) { bs = s; best = m; }
+      res.push({ m: m, s: s, sac: !!hit[m[1]] && !royal(pc) && val(pc) >= 3 && val(q) < val(pc), king: royal(q) });
     });
-    return best;
+    return res;
+  }
+  // how good was this move? compares it with every other move the player had
+  function rate(G, p, from, to, kind) {
+    var L = scoreMoves(G, p, 0); if (L.length < 2) return null;
+    var best = L.reduce(function (a, b) { return b.s > a.s ? b : a; }), me = L.find(function (x) { return x.m[0] === from && x.m[1] === to && !!x.m[2] === !!kind; }); if (!me) return null;
+    var d = best.s - me.s;
+    if (me.king) return 'best';
+    if (L.some(function (x) { return x.king; }) && !me.king) return 'miss';
+    if (d < 1) return me.sac ? 'brill' : (me.king ? 'best' : 'best');
+    if (d < 6) return 'great'; if (d < 14) return 'good'; if (d < 25) return 'inacc'; if (d < 45) return 'mistake'; return 'blunder';
   }
 
   window.CHX = { PIECES: PIECES, BASE_IDS: BASE_IDS, ARMIES: ARMIES, RULES: RULES, BOARDS: BOARDS, TOTAL: TOTAL, COLS: COLS, SIDES: SIDES,
-    variant: variant, newGame: newGame, gen: gen, genAbsorb: genAbsorb, apply: apply, allMoves: allMoves, aiMove: aiMove, visible: visible, royal: royal, pname: pname,
+    variant: variant, newGame: newGame, rate: rate, gen: gen, genAbsorb: genAbsorb, apply: apply, allMoves: allMoves, aiMove: aiMove, visible: visible, royal: royal, pname: pname,
     seatsFor: seatsFor, place: place, armyRow: armyRow, rng: rng, loadCustom: loadCustom, vcache: function () { vcache = {}; }, store: store, T: T, esc: esc, lang: lang, $: $ };
 })();

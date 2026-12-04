@@ -487,7 +487,7 @@ function paintHead() {
   else avatarPaint(src, name);
   $('#frB').innerHTML = !own ? '<span class="badge">' + (prof && prof.is_friend ? t('isFr') : t('youView')) + '</span>' : '';
   $('#note').innerHTML = !own ? '' : cloud ? t('cloudOn') : me ? t('cloudNo') : t('cloudGuest');
-  if (window.DSCover) window.DSCover.head();
+  if (window.DSCover) window.DSCover.head(); if (window.DSMedals) window.DSMedals.head();
 }
 function boot() {
   var sess = sb ? sb.auth.getSession().then(function (r) { var u = r.data && r.data.session && r.data.session.user; if (u) me = { id: u.id, username: (u.user_metadata && u.user_metadata.username) || '' }; }).catch(function () {}) : Promise.resolve();
@@ -1130,6 +1130,6 @@ boot().then(loadCloud).then(function () {
 </script>
 <script src="../assets/js/prof_board_V01.js?v=V01"></script>
 <script src="../assets/js/prof_style_V01.js?v=V01"></script>
-<script src="../assets/js/ds_cover.js?v=V01"></script>
+<script src="../assets/js/ds_cover.js?v=V01"></script><script src="../assets/js/ds_bosses.js?v=V01"></script><script src="../assets/js/ds_medals.js?v=V01"></script>
 </body>
 </html>

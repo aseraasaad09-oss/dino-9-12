@@ -94,7 +94,7 @@
   // ---------------- board drawing ----------------
   function cellPx(W, H, el) { var w = Math.min(innerWidth - 24, 900), h = innerHeight - 190; return Math.max(18, Math.floor(Math.min(w / W, h / H))); }
   function pieceHTML(c, px) {
-    var p = P[c.t] || {}, col = X.COLS[c.o] || X.COLS[0], g = p.img ? '<img src="' + p.img + '" alt="">' : esc(p.g || '?');
+    var p = P[c.t] || {}, col = X.COLS[c.o] || X.COLS[0], g = safeImg(p.img) ? '<img src="' + p.img + '" alt="">' : esc(p.g || '?');
     var fs = Math.round(px * (p.img ? 1 : (/^[♚♛♜♝♞♟]$/.test(p.g) ? 0.62 : 0.5)));
     return '<div class="pc" style="background:' + col.bg + ';color:' + col.fg + ';--fs:' + fs + 'px;border:2px solid ' + (c.o === 1 ? '#475569' : 'rgba(0,0,0,.35)') + '">' + g + '</div>';
   }
@@ -237,7 +237,7 @@
     seg($('bTool'), 'data-t', tool, function (v) { tool = v; build(); });
     $('bOwn').innerHTML = X.COLS.slice(0, B.players).map(function (c, i) { return '<button data-o="' + i + '"><i class="dot" style="background:' + c.bg + '"></i></button>'; }).join('');
     seg($('bOwn'), 'data-o', owner, function (v) { owner = +v; build(); });
-    $('pal').innerHTML = Object.keys(P).map(function (t) { var p = P[t]; return '<button data-t="' + t + '" title="' + esc(X.pname(t)) + '" class="' + (t === brush ? 'on' : '') + '">' + (p.img ? '<img src="' + p.img + '">' : esc(p.g)) + '</button>'; }).join('');
+    $('pal').innerHTML = Object.keys(P).map(function (t) { var p = P[t]; return '<button data-t="' + t + '" title="' + esc(X.pname(t)) + '" class="' + (t === brush ? 'on' : '') + '">' + (safeImg(p.img) ? '<img src="' + p.img + '">' : esc(p.g)) + '</button>'; }).join('');
     bdraw(); blist();
   }
   $('pal').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; brush = b.getAttribute('data-t'); tool = 'put'; build(); };
@@ -345,7 +345,7 @@
   };
   function mlist() {
     var L = store.get('chx_custom', []);
-    $('mList').innerHTML = L.length ? L.map(function (c) { return '<div class="row" style="justify-content:space-between;margin:4px 0"><span>' + (c.img ? '<img src="' + c.img + '" style="width:32px;height:32px;border-radius:50%;vertical-align:middle">' : esc(c.emoji || '★')) + ' <b>' + esc(c.name) + '</b></span><span><button class="b s" data-e="' + c.id + '">✏️</button> <button class="b r" data-x="' + c.id + '">✕</button></span></div>'; }).join('') : '<p class="mute">' + esc(T('No pieces yet', 'لسه مفيش')) + '</p>';
+    $('mList').innerHTML = L.length ? L.map(function (c) { return '<div class="row" style="justify-content:space-between;margin:4px 0"><span>' + (safeImg(c.img) ? '<img src="' + c.img + '" style="width:32px;height:32px;border-radius:50%;vertical-align:middle">' : esc(c.emoji || '★')) + ' <b>' + esc(c.name) + '</b></span><span><button class="b s" data-e="' + c.id + '">✏️</button> <button class="b r" data-x="' + c.id + '">✕</button></span></div>'; }).join('') : '<p class="mute">' + esc(T('No pieces yet', 'لسه مفيش')) + '</p>';
   }
   $('mList').onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return; var L = store.get('chx_custom', []);
@@ -402,6 +402,32 @@
     maker();
   };
 
+  // ---------------- safety: everything that comes from another player is checked first ----------------
+  var IMG_OK = /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
+  function safeImg(s) { return typeof s === 'string' && s.length < 400000 && IMG_OK.test(s) ? s : ''; }
+  function num(v, lo, hi, d) { v = Math.round(+v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; }
+  function str(v, n) { return String(v == null ? '' : v).slice(0, n); }
+  function cleanPiece(p) {
+    if (!p || typeof p !== 'object') return null;
+    var ab = {}; ['absorb', 'free', 'ghost', 'immune', 'convert', 'bomb', 'royal'].forEach(function (k) { if (p.ab && p.ab[k]) ab[k] = 1; });
+    var m = (Array.isArray(p.m) ? p.m : []).slice(0, 300).map(function (q) { return [num(q[0], -20, 20, 0), num(q[1], -20, 20, 0), num(q[2], 1, 20, 1), ['b', 'm', 'c', 'h'].indexOf(q[3]) >= 0 ? q[3] : 'b']; });
+    var n = Array.isArray(p.n) ? p.n : [p.n, p.n];
+    return { g: str(p.g, 8), img: safeImg(p.img), n: [str(n[0], 30), str(n[1], 30)], v: num(p.v, 0, 50, 3), fwd: 1, mir: 0, m: m, custom: 1, ab: ab, royal: ab.royal ? 1 : 0, bomb: ab.bomb ? 1 : 0 };
+  }
+  function cleanCfg(c) {
+    if (!c || typeof c !== 'object') return null;
+    var o = { kind: ['var', 'normal', 'custom'].indexOf(c.kind) >= 0 ? c.kind : 'normal', players: num(c.players, 2, 4, 2), seed: num(c.seed, 0, 2e9, 1) };
+    if (c.i != null) o.i = num(c.i, 0, 499, 0);
+    if (c.floors) o.floors = 1;
+    if (o.kind === 'custom') {
+      var s = c.s || {}, W = num(s.W, 4, 20, 8), H = num(s.H, 4, 20, 8), ok = function (i) { i = num(i, -1, W * H - 1, -1); return i; };
+      o.s = { name: str(s.name, 40), W: W, H: H,
+        cells: (Array.isArray(s.cells) ? s.cells : []).slice(0, W * H).map(function (q) { return [ok(q[0]), /^[A-Za-z0-9]{1,16}$/.test(q[1]) ? q[1] : 'P', num(q[2], 0, 3, 0)]; }).filter(function (q) { return q[0] >= 0; }),
+        holes: (Array.isArray(s.holes) ? s.holes : []).slice(0, W * H).map(ok).filter(function (i) { return i >= 0; }),
+        rules: (Array.isArray(s.rules) ? s.rules : []).filter(function (r) { return X.RULES.some(function (q) { return q.id === r; }); }) };
+    }
+    return o;
+  }
   // ---------------- online rooms (2–4) ----------------
   function online(cfg) {
     var go = function () {
@@ -421,8 +447,13 @@
       $('rPpl').innerHTML = ppl.map(function (p, i) { return '<div class="row" style="margin:4px 0"><i class="dot" style="background:' + (X.COLS[i] || X.COLS[0]).bg + '"></i><b>' + esc(p.n) + '</b>' + (i === 0 ? ' 👑' : '') + '</div>'; }).join('');
       $('rHost').hidden = !room.isHost; $('rWait').textContent = room.isHost ? T('2 to 4 players. Send the code to your friends.', 'من 2 لـ 4. ابعت الكود لصحابك.') : T('Waiting for the host to start…', 'مستني صاحب الأوضة يبدأ…');
     });
-    room.on('go', function (d) { NET.cfg = d.cfg; if (d.custom) d.custom.forEach(function (c) { if (!P[c.id]) P[c.id] = c.p; }); X.vcache(); inOrder = false; begin(d.cfg, d.seats); });
-    room.on('mv', function (d) { if (G && !G.over && d.n === G.n) play(d.f, d.t, d.k, false); });
+    room.on('go', function (d) {
+      var cfg = cleanCfg(d && d.cfg); if (!cfg || !Array.isArray(d.seats)) return;
+      var st = d.seats.slice(0, 4).map(function (x) { return str(x, 64); }); while (st.length < cfg.players) st.push('ai'); st.length = cfg.players;
+      (Array.isArray(d.custom) ? d.custom.slice(0, 40) : []).forEach(function (c) { if (c && /^c[a-z0-9]{1,16}$/.test(c.id) && !P[c.id]) { var q = cleanPiece(c.p); if (q) P[c.id] = q; } });
+      NET.cfg = cfg; X.vcache(); inOrder = false; begin(cfg, st);
+    });
+    room.on('mv', function (d) { if (!d || !G || G.over || d.n !== G.n) return; var k = d.k ? 1 : 0, ok = X.allMoves(G, G.turn).some(function (m) { return m[0] === d.f && m[1] === d.t && m[2] === k; }); if (ok) play(d.f, d.t, k, false); });   // only legal moves from the other side
   }
   function hostStart() {
     var room = NET.room, ppl = room.people.slice(0, 4), cfg = JSON.parse(JSON.stringify(NET.cfg));

@@ -25,8 +25,10 @@ const GEO = {
   crown: new THREE.ConeGeometry(0.2, 0.3, 5),
   disc: new THREE.CircleGeometry(0.3, 32),
   dot: new THREE.CylinderGeometry(0.14, 0.14, 0.04, 20),
-  ring: new THREE.TorusGeometry(0.42, 0.05, 8, 32)
+  ring: new THREE.TorusGeometry(0.42, 0.05, 8, 32),
+  pillar: new THREE.CylinderGeometry(0.08, 0.08, 3.2, 8)
 };
+// memory: every geometry, material and picture is made once and reused, so playing for hours does not fill the phone's memory
 
 function init() {
   host = document.createElement('div'); host.id = 'v3d';
@@ -51,7 +53,8 @@ function init() {
   });
   const fit = () => { const w = host.clientWidth, h = host.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   addEventListener('resize', fit); fit();
-  R.setAnimationLoop(() => { if (host.isConnected && !host.hidden) { ctl.update(); R.render(scene, cam); } });
+  ctl.addEventListener('change', () => { dirty = true; });
+  loop(true);
 }
 
 function piece(c, P) {
@@ -60,14 +63,14 @@ function piece(c, P) {
   const base = new THREE.Mesh(GEO.base, m); base.position.y = 0.21; const body = new THREE.Mesh(GEO.body, m); body.position.y = 0.58; const head = new THREE.Mesh(GEO.head, m); head.position.y = 0.98;
   [base, body, head].forEach(o => { o.castShadow = true; g.add(o); });
   if (p.royal) { const cr = new THREE.Mesh(GEO.crown, mat('gold', () => new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.8, roughness: 0.25, emissive: '#6b4f00' }))); cr.position.y = 1.3; g.add(cr); }
-  const face = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(p.g, p.img, p.img ? '#000' : fg), transparent: true, depthWrite: false }));
+  const fk = 'sp|' + (p.img || p.g) + '|' + fg, face = new THREE.Sprite(mat(fk, () => new THREE.SpriteMaterial({ map: tex(p.g, p.img, p.img ? '#000' : fg), transparent: true, depthWrite: false })));
   face.scale.set(0.62, 0.62, 1); face.position.y = p.royal ? 1.75 : 1.45; g.add(face);
   return g;
 }
 
 export function draw(G, sel, mv, sw, P, last, fog) {
   if (!R) init();
-  host.hidden = false; document.getElementById('bd').style.display = 'none';
+  host.hidden = false; loop(true); dirty = true; document.getElementById('bd').style.display = 'none';
   root.clear(); pickables = [];
   const W = G.W, H = G.H, cx = (W - 1) / 2;
   const fl = G.floors ? G.fl : -1, LIFT = 3.2;
@@ -86,10 +89,17 @@ export function draw(G, sel, mv, sw, P, last, fog) {
   }
   if (fl >= 0) {   // glass pillars at the corners of floor 2
     const pm = mat('pil', () => new THREE.MeshStandardMaterial({ color: '#a78bfa', transparent: true, opacity: 0.35 }));
-    [[-cx - 0.5, -(fl - 1) / 2 - 0.5], [cx + 0.5, -(fl - 1) / 2 - 0.5], [-cx - 0.5, (fl - 1) / 2 + 0.5], [cx + 0.5, (fl - 1) / 2 + 0.5]].forEach(([x, z]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, LIFT, 8), pm); p.position.set(x, LIFT / 2 - 0.1, z); root.add(p); });
+    [[-cx - 0.5, -(fl - 1) / 2 - 0.5], [cx + 0.5, -(fl - 1) / 2 - 0.5], [-cx - 0.5, (fl - 1) / 2 + 0.5], [cx + 0.5, (fl - 1) / 2 + 0.5]].forEach(([x, z]) => { const p = new THREE.Mesh(GEO.pillar, pm); p.position.set(x, LIFT / 2 - 0.1, z); root.add(p); });
   }
   const key = W + 'x' + H + (G.floors ? 'f' : '');
   if (key !== lastKey) { lastKey = key; const span = Math.max(W, fl >= 0 ? fl : H); cam.position.set(0, span * 1.05 + (fl >= 0 ? 3 : 0), span * 1.05); ctl.target.set(0, fl >= 0 ? 1.4 : 0, 0); }
 }
-export function hide() { if (host) host.hidden = true; document.getElementById('bd').style.display = ''; }
+export function hide() { if (host) host.hidden = true; loop(false); document.getElementById('bd').style.display = ''; }
+// draw only while the 3D board is on screen and something moved (saves battery and memory on phones)
+let dirty = true, idle = 0;
+function loop(on) {
+  if (!R) return;
+  R.setAnimationLoop(on ? () => { if (!host.isConnected || host.hidden || document.hidden) return; const moved = ctl.update(); if (moved || dirty) { R.render(scene, cam); dirty = false; idle = 0; } else if (++idle > 600) { R.renderLists.dispose(); idle = 0; } } : null);
+}
+document.addEventListener('visibilitychange', () => { dirty = true; });
 window.CHX3D = { draw, hide };

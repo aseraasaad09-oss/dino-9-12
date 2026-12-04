@@ -44,7 +44,9 @@
     var cv = wrap.querySelector('canvas'), x = cv.getContext('2d'), W, H, dpr, raf = 0, done = false;
     function size() { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
     size(); addEventListener('resize', size);
-    function end() { if (done) return; done = true; cancelAnimationFrame(raf); try { speechSynthesis.cancel(); } catch (e) {} try { localStorage.setItem(KEY, '1'); } catch (e) {} wrap.remove(); removeEventListener('resize', size); }
+    function end() { if (done) return; done = true; cancelAnimationFrame(raf); try { speechSynthesis.cancel(); } catch (e) {} try { localStorage.setItem(KEY, '1'); } catch (e) {} wrap.remove(); removeEventListener('resize', size);
+      // memory: let go of the 71 pictures and the sound engine when the movie ends
+      if (data) data.shots.forEach(function (s) { if (s.im) { s.im.src = ''; s.im = null; } }); data = null; try { if (ac) { ac.close(); ac = null; } } catch (e) {} }
     wrap.querySelector('#dsMvSkip').onclick = end;
     var data = null; loadList().then(function (d) { data = d; d.shots.forEach(function (s) { if (s.img) { s.im = new Image(); s.im.src = s.img; } }); });
     if (opt.at != null) setTimeout(function () { var g = wrap.querySelector('#dsMvGo'); if (g) g.click(); }, 0);

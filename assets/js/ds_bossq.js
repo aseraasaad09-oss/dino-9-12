@@ -153,10 +153,44 @@
     });
   }
 
+  // ---------- 4) wars: every war is announced 2–5 days before it starts; tell everyone once, and again on its last hour ----------
+  function notify(title, body, tag) {
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted' || get('ds_notif') === 'off') return;
+      var opt = { body: body, icon: ROOT + 'assets/img/icon-192.png', badge: ROOT + 'assets/img/favicon-64.png', tag: tag };
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.showNotification(title, opt); else new Notification(title, opt); }).catch(function () { new Notification(title, opt); });
+      else new Notification(title, opt);
+    } catch (e) {}
+  }
+  function warNews() {
+    if (!navigator.onLine || !window.supabase || !window.ASER_KEY) return;
+    var c = window.supabase.createClient('https://djpgranztcqxyfehynux.supabase.co', window.ASER_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+    c.rpc('city_events').then(function (r) {
+      if (r.error || !r.data) return;
+      var seen; try { seen = JSON.parse(get('ds_war_seen') || '{}'); } catch (e) { seen = {}; }
+      var now = Date.now(), shown = false, keep = {};
+      r.data.forEach(function (e) {
+        if (e.kind !== 'war_set' || !e.info) return;
+        var at = Date.parse(e.info.at), k = e.info.a + '|' + e.info.b + '|' + e.info.at; if (!(at > now)) return; keep[k] = seen[k] || 0;
+        var days = Math.ceil((at - now) / 864e5), hrs = Math.ceil((at - now) / 36e5);
+        var name = String(e.info.a) + ' × ' + String(e.info.b);
+        if (!(keep[k] & 1)) {   // first time: the announcement
+          keep[k] |= 1;
+          notify('⚔️ ' + T('في حرب جاية!', 'A war is coming!'), name + ' — ' + T('بعد ' + days + ' يوم', 'in ' + days + ' days'), 'ds-war-' + k);
+          if (!shown) { shown = true; var b = box('<div class="ic">⚔️</div><b>' + T('في حرب جاية!', 'A war is coming!') + '</b><p></p><button data-a="go">🏛️ ' + T('قصر الحكم', 'City Hall') + '</button> <button data-a="ok">' + T('تمام', 'OK') + '</button>', '#b91c1c');
+            b.querySelector('p').textContent = name + ' — ' + T('بعد ' + days + ' يوم', 'in ' + days + ' days');
+            b.onclick = function (ev) { var a = ev.target.closest('button'); a = a && a.getAttribute('data-a'); if (a === 'go') location.href = ROOT + 'app/cityhall.html'; if (a === 'ok' || ev.target === b) b.remove(); }; }
+        }
+        if (hrs <= 1 && !(keep[k] & 2)) { keep[k] |= 3; notify('🔥 ' + T('الحرب بتبدأ دلوقتي!', 'The war is starting!'), name, 'ds-war-' + k); }
+      });
+      set('ds_war_seen', JSON.stringify(keep));
+    }).catch(function () {});
+  }
+
   window.DSBossQ = { queue: function (boss, cb) { need().then(function () { queue(boss, cb); }); } };
   need().then(function () {
     var go = function () {
-      notice(); sendPending();
+      notice(); sendPending(); warNews(); setInterval(function () { if (!document.hidden) warNews(); }, 10 * 6e4);
       var b = DSBoss.live(); if (!b && DSBoss.isReplayDay()) b = DSBoss.past().pop();
       if (b && DSBoss.open(b) && !DSNet.offline()) start(b);
     };

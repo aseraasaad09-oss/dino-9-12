@@ -12,6 +12,7 @@
     var sv = $('segVs').children; sv[0].textContent = T('🤖 AI', '🤖 الكمبيوتر'); sv[1].textContent = T('👥 Same device', '👥 على نفس الجهاز');
     txt('tPlNote', '3 or 4 players play on a big cross board. In "AI" you are White and the others are the computer.', '3 أو 4 لاعيبة بيلعبوا على بورد كبيرة على شكل صليب. في "الكمبيوتر" إنت الأبيض والباقي الكمبيوتر.');
     txt('tNormal', '♟️ Normal chess', '♟️ الشطرنج العادي'); txt('tNormalS', 'The one you know', 'اللي انت عارفه');
+    txt('tFloors', '🏢 Two floors', '🏢 شطرنج الدورين'); txt('tFloorsS', 'Two boards on top of each other: jump up, then come back down', 'بوردتين فوق بعض: نط لفوق وبعدين انزل تاني');
     txt('tRand', '🎲 Random kind', '🎲 نوع عشوائي'); txt('tRandS', 'Any of the 500', 'أي واحد من الـ 500');
     txt('tList', '📜 All 500 kinds', '📜 كل الـ 500 نوع'); txt('tListS', 'Zombie, atomic, fog, portals…', 'زومبي، ذري، ضباب، بوابات…');
     txt('tBuild', '🛠️ My chess', '🛠️ شطرنجي'); txt('tBuildS', 'Your board size, your rules, your pieces', 'مقاس البورد بتاعك، قوانينك، قطعك');
@@ -69,6 +70,7 @@
   // ---------------- start a game ----------------
   function localSeats(n) { var s = []; for (var i = 0; i < n; i++) s.push(S.vs === 'ai' && i > 0 ? 'ai' : 'me'); return s; }
   function startVar(i, order) { inOrder = !!order; begin({ kind: 'var', i: i, players: S.pl, seed: (Math.random() * 1e9) | 0 }, localSeats(S.pl)); }
+  $('goFloors').onclick = function () { inOrder = false; begin({ kind: 'normal', floors: true, players: 2, seed: (Math.random() * 1e9) | 0 }, localSeats(2)); };
   $('goNormal').onclick = function () { inOrder = false; begin({ kind: 'normal', players: S.pl, seed: (Math.random() * 1e9) | 0 }, localSeats(S.pl)); };
   $('goNext').onclick = function () { startVar(S.order % X.TOTAL, true); };
   $('goRand').onclick = function () { startVar(Math.floor(Math.random() * X.TOTAL), false); };
@@ -113,6 +115,8 @@
       h += '<div class="' + cls + '" data-i="' + i + '">' + (c ? '<div style="transform:rotate(' + (-ang) + 'deg);width:100%;height:100%;display:grid;place-items:center">' + pieceHTML(c, px) + '</div>' : '') + '</div>';
     }
     bd.innerHTML = h;
+    if (S.v3 && window.CHX3D) CHX3D.draw(G, sel, mv, sw, P, G.last, fog); else if (window.CHX3D) CHX3D.hide();
+    $('g3d').classList.toggle('on', !!S.v3);
     var cur = X.COLS[G.turn]; $('tdot').style.background = cur.bg;
     $('ttxt').textContent = G.over ? T('Game over', 'خلصت') : nameOf(G.turn) + (G.r.double ? ' (' + G.left + ')' : '');
     $('plist').innerHTML = G.pl.map(function (p, i) { return '<span class="' + (p.alive ? '' : 'out') + (i === G.turn && !G.over ? ' now' : '') + '"><i class="dot" style="background:' + X.COLS[i].bg + '"></i>' + esc(nameOf(i)) + '</span>'; }).join('');
@@ -124,9 +128,13 @@
   }
 
   // ---------------- playing ----------------
-  $('bd').onclick = function (e) {
-    var d = e.target.closest('.sq'); if (!d || !G || G.over || busy) return;
-    var i = +d.getAttribute('data-i'), c = G.c[i];
+  $('bd').onclick = function (e) { var d = e.target.closest('.sq'); if (d) clickSq(+d.getAttribute('data-i')); };
+  window.CHXUI = { click: function (i) { clickSq(i); } };
+  S.v3 = store.get('chx_3d', false);
+  $('g3d').onclick = function () { S.v3 = !S.v3; store.set('chx_3d', S.v3); if (S.v3 && !window.CHX3D) info(T('3D needs internet the first time', 'الـ 3D محتاج نت أول مرة')); draw(); };
+  function clickSq(i) {
+    if (!G || G.over || busy) return;
+    var c = G.c[i];
     if (!isMine(G.turn)) { info(T('Not your turn', 'مش دورك')); return; }
     if (sel >= 0) {
       var sw = X.genAbsorb(G, sel).indexOf(i) >= 0;
@@ -143,7 +151,10 @@
     blunder: ['⛔', 'Blunder', 'بلندر — غلطة فادحة', '#ef4444'], miss: ['🎯', 'Missed win', 'ضيّعت فرصة', '#f472b6']
   };
   var tally = {};
-  function sqRect(i) { var e = $('bd').querySelector('[data-i="' + i + '"]'); return e && e.getBoundingClientRect(); }
+  function sqRect(i) {
+    var v = $('v3d'); if (S.v3 && v && !v.hidden) { var r = v.getBoundingClientRect(), w = Math.min(r.width, r.height) / 8; return { left: r.left + r.width / 2 - w / 2, top: r.top + r.height * 0.35, width: w, height: w }; }
+    var e = $('bd').querySelector('[data-i="' + i + '"]'); return e && e.getBoundingClientRect();
+  }
   function badge(i, r) {
     var R = sqRect(i), d = RATE[r]; if (!R || !d) return;
     var b = document.createElement('div');

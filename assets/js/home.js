@@ -4,7 +4,7 @@
   // V08: any link ending in ?update (e.g. from the Framer site) clears the old copy first
   if (/[?&]update\b/.test(location.search)) { location.replace('update.html'); return; }
   var S = {
-    n_home: ['Home', 'الرئيسية'], n_art: ['Article', 'المقال'], n_pchat: ['Public chat', 'الشات العام'], n_wa: ['WhatsApp', 'واتساب'], n_admin: ['Admin', 'لوحة الأدمن'], close: ['Close', 'اقفل'],
+    n_home: ['Home', 'الرئيسية'], n_art: ['Article', 'المقال'], n_pchat: ['Public chat', 'الشات العام'], n_wa: ['SpearWay', 'سهم'], n_admin: ['Admin', 'لوحة الأدمن'], close: ['Close', 'اقفل'],
     pc_rules: ['Be respectful. Bad words are hidden automatically (★★★) in every language; 100+ bad messages in a day = automatic 1-day ban.', 'خليك محترم. الشتايم بتتشفّر لوحدها (★★★) بكل اللغات، واللي يبعت أكتر من 100 رسالة فيها شتايم في يوم بيتبند يوم كامل أوتوماتيك.'],
     pc_ph: ['Write to everyone…', 'اكتب للكل…'], pc_send: ['Send', 'ابعت'], pc_banned: ['You are banned until', 'انت متبند لحد'],
     ad_h: ['Admin panel', 'لوحة الأدمن'], ad_user: ['Player name', 'اسم اللاعب'], ad_arg: ['Value (hours / amount / word / message)', 'القيمة (ساعات / عدد / كلمة / رسالة)'],
@@ -15,7 +15,7 @@
     g_note: ['Same account as the 3D town. Never share your password.', 'نفس حساب المدينة 3D. ما تقولش الباسورد بتاعك لحد.'],
     h_pill: ['In development', 'قيد التطوير'], h_lead: ['An online world of blocks: eat power fruits, learn fighting styles, drive cars, rob the bank and explore the sea with your friends.', 'عالم أونلاين من المكعبات: كُل فواكه القوة، واتعلّم أساليب القتال، وسوق العربيات، واسرق البنك، واكتشف البحر مع صحابك.'],
     h_by: ['Made by Aser Amro Ahmed', 'صناعة أسر عمرو أحمد'], c_town: ['Enter the 3D town', 'ادخل المدينة 3D'], c_demo: ['Try the demos', 'جرّب الديمو'], install: ['Install the app', 'نزّل التطبيق'],
-    a_k: ['Your account', 'حسابك'], a_h: ['Streak, chat and chess', 'الستريك والشات والشطرنج'], a_p: ['Your streak, the WhatsApp-style chat with your 7-digit ID, chess and the guide — all in one place.', 'الستريك بتاعك، والشات زي واتساب بالـ ID بتاعك (7 أرقام)، والشطرنج، والشرح — في مكان واحد.'],
+    a_k: ['Your account', 'حسابك'], a_h: ['Streak, chat and chess', 'الستريك والشات والشطرنج'], a_p: ['Your streak, the SpearWay chat with your 7-digit ID, chess and the guide — all in one place.', 'الستريك بتاعك، والشات اسمه سهم 🏹 بالـ ID بتاعك (7 أرقام)، والشطرنج، والشرح — في مكان واحد.'],
     i_k: ['Vote', 'صوّت'], i_h: ['Your ideas and game names', 'أفكاركم وأسامي اللعبة'],
     r_k: ['The road to release', 'الطريق لنزول اللعبة'], r_h: ['The game is coming', 'اللعبة جاية'], r_p: ['of development done', 'اكتمل من التطوير'],
     f_k: ['The game', 'اللعبة'], f_h: ['A whole world waiting for you', 'عالم كامل مستنّيك'],

@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head><!--NEXT-GATE--><script src="../../gate.js"></script><meta name="robots" content="noindex,nofollow"><!--/NEXT-GATE-->
 <meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>CHESS 500 V01 — DINOSPEAR</title>
@@ -96,6 +97,7 @@ textarea{width:100%;min-height:80px;resize:vertical}
  <div class="big">
   <button class="b" id="goNormal"><span id="tNormal"></span><small id="tNormalS"></small></button>
   <button class="b g" id="goNext"><span id="tNext"></span><small id="tNextS"></small></button>
+  <button class="b" id="goFloors" style="background:#c084fc"><span id="tFloors"></span><small id="tFloorsS"></small></button>
   <button class="b y" id="goRand"><span id="tRand"></span><small id="tRandS"></small></button>
   <button class="b s" id="goList"><span id="tList"></span><small id="tListS"></small></button>
   <button class="b s" id="goBuild"><span id="tBuild"></span><small id="tBuildS"></small></button>
@@ -115,7 +117,7 @@ textarea{width:100%;min-height:80px;resize:vertical}
 <!-- ============ GAME ============ -->
 <div class="scr" id="game" hidden>
  <div id="gwrap">
-  <div id="gbar"><button class="b s" id="gBack">‹</button><span id="gname"></span><span id="turn"><i class="dot" id="tdot"></i><span id="ttxt"></span></span><button class="b s" id="gHelp">ℹ️</button></div>
+  <div id="gbar"><button class="b s" id="gBack">‹</button><span id="gname"></span><span id="turn"><i class="dot" id="tdot"></i><span id="ttxt"></span></span><button class="b s" id="g3d">🧊 3D</button><button class="b s" id="gHelp">ℹ️</button></div>
   <div id="plist"></div>
   <div class="bd" id="bd"></div>
   <div id="info"></div>
@@ -183,6 +185,7 @@ textarea{width:100%;min-height:80px;resize:vertical}
 <script src="../../assets/js/ds_drop.js?v=V01"></script>
 <script src="chess.js?v=V01"></script>
 <script src="ui.js?v=V01"></script>
+<script type="module" src="view3d.js?v=V01"></script>
 <script>/* 9/12: CHESS 500 opens at 01:00 Cairo */(function(){if(!window.DSDrop||DSDrop.open('chess'))return;var d=document.createElement('div');d.className='ov';d.innerHTML='<div class="card"><h2>♟️ CHESS 500</h2><p class="mute">'+CHX.T('Opens on 9 December at 1:00','بتفتح يوم 9 ديسمبر الساعة 1')+'</p><b id="lockT" style="font-size:28px"></b><p><a class="b s" href="../../index.html" style="text-decoration:none">‹</a></p></div>';document.body.appendChild(d);var t=DSDrop.DROPS.find(function(x){return x.id==='chess'}).t;setInterval(function(){var s=Math.max(0,Math.floor((t-Date.now())/1000));if(!s)location.reload();document.getElementById('lockT').textContent=Math.floor(s/3600)+':'+('0'+Math.floor(s/60)%60).slice(-2)+':'+('0'+s%60).slice(-2)},1000)})();</script>
 </body>
 </html>

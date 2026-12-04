@@ -172,6 +172,12 @@
       var rr = {}; if (rule !== 'normal' && rule !== 'holes' && rule !== 'shuffle') rr[rule] = 1;
       G = { W: W, H: H, c: cells2, h: holes2, r: rr, name: cfg.kind === 'normal' ? T('Normal chess', 'الشطرنج العادي') : v.name, promo: v.a.promo, vi: cfg.kind === 'normal' ? -1 : v.i, sides: sides, rule: rule };
     }
+    if (cfg.floors && n === 2 && cfg.kind !== 'custom') {   // two floors: floor 1 (bottom rows) has the armies, a gap row, floor 2 (top rows) starts empty
+      var W2 = G.W, H1 = G.H, cells = new Array(W2 * (2 * H1 + 1)).fill(null), holes = new Array(W2 * (2 * H1 + 1)).fill(0);
+      for (var xx = 0; xx < W2; xx++) holes[H1 * W2 + xx] = 1;
+      for (var k2 = 0; k2 < W2 * H1; k2++) { cells[k2 + (H1 + 1) * W2] = G.c[k2]; if (G.h[k2]) holes[k2 + (H1 + 1) * W2] = 1; }
+      G.c = cells; G.h = holes; G.H = 2 * H1 + 1; G.fl = H1; G.floors = 1; G.name = '🏢 ' + G.name + T(' · two floors', ' · دورين');
+    }
     G.pl = []; for (var p = 0; p < n; p++) G.pl.push({ alive: true, f: SIDES[G.sides[p]], side: G.sides[p], col: COLS[p] });
     G.turn = 0; G.tid = 1; G.left = G.r.double ? 2 : 1; G.n = 0; G.over = false; G.win = -1; G.last = null; G.log = [];
     return G;
@@ -195,6 +201,10 @@
         if (v.k !== 'c') push(j);
       }
     });
+    if (G.floors && !(PIECES[pc.t] && PIECES[pc.t].pawn) && y !== G.fl) {   // jump to the same square on the other floor
+      var j2 = (y < G.fl ? y + G.fl + 1 : y - G.fl - 1) * W + x, q2 = G.c[j2];
+      if (!G.h[j2] && (!q2 || (q2.o !== pc.o && !immune(q2)))) push(j2);
+    }
     if (PIECES[pc.t] && PIECES[pc.t].pawn && !pc.mv) {
       var a = step(G, x, y, P.f.x, P.f.y);
       if (a >= 0 && !G.c[a] && !G.h[a]) { var b = step(G, a % W, Math.floor(a / W), P.f.x, P.f.y); if (b >= 0 && !G.c[b] && !G.h[b]) push(b); }
@@ -219,7 +229,7 @@
     var W = G.W, x = at % W, y = Math.floor(at / W); ev.push({ boom: at });
     for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; var nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= G.H) continue; var j = ny * W + nx, q = G.c[j]; if (q && !(PIECES[q.t] && PIECES[q.t].pawn)) kill(G, j, ev); }
   }
-  function farEdge(G, o, j) { var f = G.pl[o].f, x = j % G.W, y = Math.floor(j / G.W); return (f.y < 0 && y === 0) || (f.y > 0 && y === G.H - 1) || (f.x > 0 && x === G.W - 1) || (f.x < 0 && x === 0); }
+  function farEdge(G, o, j) { var f = G.pl[o].f, x = j % G.W, y = Math.floor(j / G.W); if (G.floors && f.y) { var ny = y + f.y; return ny < 0 || ny >= G.H || ny === G.fl; } return (f.y < 0 && y === 0) || (f.y > 0 && y === G.H - 1) || (f.x > 0 && x === G.W - 1) || (f.x < 0 && x === 0); }
   function alive(G) { return G.pl.map(function (p, i) { return p.alive ? i : -1; }).filter(function (i) { return i >= 0; }); }
 
   function apply(G, from, to, kind) {

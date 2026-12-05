@@ -43,6 +43,6 @@
       sb.rpc('boss_medals_of', { p_username: name }).then(function (r) { (r.data || []).forEach(function (x) { add(x.boss, x.tier, Date.parse(x.created_at)); }); local(); paint(rows); }, function () { local(); paint(rows); });
     } else { local(); paint(rows); }
   }
-  function need(cb) { if (window.DSBoss) return cb(); var s = document.createElement('script'); s.src = '../assets/js/ds_bosses.js?v=V01'; s.onload = cb; document.head.appendChild(s); }
+  function need(cb) { if (window.DSBoss) return cb(); var s = document.createElement('script'); s.src = '../assets/js/ds_bosses.js?v=V02'; s.onload = cb; document.head.appendChild(s); }
   window.DSMedals = { head: function () { var k = (g('own') ? 'me' : '') + '|' + ((g('prof') || {}).username || '') + '|' + g('cloud'); if (k === last) return; last = k; need(load); } };
 })();

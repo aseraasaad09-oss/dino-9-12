@@ -80,9 +80,12 @@ export function createWorld(opt = {}) {
     const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new m.RoomEnvironment(), 0.04).texture;
     scene.environmentIntensity = opt.env ?? 0.45; pm.dispose();
   }).catch(() => {});
-  // bloom glow (HD only)
+  // graphics: the shared DINOSPEAR cinema pass (HDR bloom, soft shadows, AO, god-rays, colour grade) — same as the main games.
+  // If it cannot load, fall back to the old bloom.
   let composer = null, bloom = null;
-  if (opt.bloom && Q <= 1) {
+  const oldBloom = () => { if (opt.bloom && Q <= 1) buildBloom(); };
+  if (Q <= 2) import('../games/ds_gfx3d.js?v=V04').then(m => { if (!m.install(renderer, scene, sun, { level: Q })) oldBloom(); }).catch(oldBloom); else oldBloom();
+  function buildBloom() {
     Promise.all([
       import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'),
       import('three/addons/postprocessing/UnrealBloomPass.js'), import('three/addons/postprocessing/OutputPass.js')

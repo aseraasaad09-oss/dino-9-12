@@ -15,7 +15,7 @@
   function load(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = ROOT + src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
   function need() {
     var p = Promise.resolve();
-    if (!window.DSBoss) p = p.then(function () { return load('assets/js/ds_bosses.js?v=V01'); });
+    if (!window.DSBoss) p = p.then(function () { return load('assets/js/ds_bosses.js?v=V02'); });
     if (!window.DSNet) p = p.then(function () { return load('assets/js/ds_net.js?v=V02'); });
     return p;
   }
@@ -77,7 +77,7 @@
     var b = box('<div class="ic"></div><h3></h3><p></p><div class="bar"><i></i></div><button class="go" data-a="join"></button><button class="fr" data-a="fr"></button><button data-a="no"></button>', B.c);
     var q = function (s) { return b.querySelector(s); };
     q('.ic').textContent = B.ic; q('h3').textContent = T('إيفنت البوس! ', 'Boss event! ') + B.name[EN() ? 1 : 0];
-    q('p').textContent = T(n + ' لاعيبة فاتحين البرنامج دلوقتي. تخش معاهم وتهزموه؟ أول فريق ياخد بلاتينيوم 💠', n + ' players have the app open right now. Join them and beat it? The first team gets platinum 💠');
+    q('p').textContent = T(n + ' لاعيبة فاتحين البرنامج دلوقتي. تخش معاهم وتهزموه؟ أول فريق ياخد ' + (Date.now() < 1796940000000 ? 'بلاتينيوم 💠' : 'ذهبية 🥇'), n + ' players have the app open right now. Join them and beat it? The first team gets ' + (Date.now() < 1796940000000 ? 'platinum 💠' : 'gold 🥇'));
     q('[data-a=join]').textContent = '⚔️ ' + T('أيوه، دخّلني', 'Yes, let me in');
     q('[data-a=fr]').textContent = '👥 ' + T('لأ، هلعب مع صحابي', 'No, I will play with my friends');
     q('[data-a=no]').textContent = T('مش دلوقتي', 'Not now');
@@ -114,7 +114,7 @@
       body = T('أكبر تحديث في تاريخ DINOSPEAR + أول بوس: ' + b0.name[0] + ' ' + b0.ic + '. فاضل ' + h + ' ساعة.', 'The biggest DINOSPEAR update + the first boss: ' + b0.name[1] + ' ' + b0.ic + '. ' + h + ' hours to go.');
     } else if (live) {
       title = T('🔴 حدث 9/12 شغال دلوقتي!', '🔴 The 9/12 event is live!');
-      body = T('البوس ' + live.name[0] + ' ' + live.ic + ' مستنيكم. أول فريق يهزمه ياخد بلاتينيوم 💠', live.ic + ' ' + live.name[1] + ' is waiting. The first team to beat it gets platinum 💠');
+      body = T('البوس ' + live.name[0] + ' ' + live.ic + ' مستنيكم. أول فريق يهزمه ياخد ' + (Date.now() < 1796940000000 ? 'بلاتينيوم 💠 (يوم 9 و10/12 بس)' : 'ذهبية 🥇'), live.ic + ' ' + live.name[1] + ' is waiting. The first team to beat it gets ' + (Date.now() < 1796940000000 ? 'platinum 💠 (only 9 and 10 Dec)' : 'gold 🥇'));
       btn = live;
     } else if (DSBoss.isReplayDay(now) && DSBoss.past(now).length) {
       title = T('🔁 النهارده يوم 4', '🔁 Today is the 4th'); body = T('ألعاب الإيفنتات رجعت النهارده بس — تقدر تهزم البوسات اللي فاتت.', 'Event games are back today only — beat the past bosses.'); btn = DSBoss.past(now).pop();

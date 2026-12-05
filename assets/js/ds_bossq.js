@@ -104,7 +104,7 @@
 
   // ---------- 2) the 9/12 notice (once a day) ----------
   function notice() {
-    if (inBossPage) return;
+    if (inBossPage || get('ds_bday') === 'off') return;   // ⚙ settings: birthday effects off
     var now = Date.now(), L = Date.parse('2026-12-09T00:00:00+02:00'), day = new Date(now + 2 * 36e5).toISOString().slice(0, 10);
     if (get('ds_912_notice') === day) return;
     var live = DSBoss.live(now), b0 = DSBoss.boss(0), title, body, btn = null;

@@ -1,18 +1,20 @@
-/* DINOSPEAR 9/12 opening film V01 — plays first thing when the app opens during the 9/12 update (9–12 Dec, Cairo),
+/* DINOSPEAR 9/12 opening film V01 — plays first thing when the app opens on 9 Dec from 01:00 Cairo,
    before anything else shows. Once per visit (session). Skip button. Test any day: ?intro=1
-   Story (~15 s): the virus hunter runs → looks back → a giant virus rises → grabs and chokes him → one star falls, then
+   Story (~15 s): a crowd of people and kids runs away, the virus hunter with them → a kid falls → he looks back, a giant
+   virus rises → he stands in front of the kid → the virus grabs him by the neck → one star falls, then
    another, faster and faster, filling his power bar → BOOM → he turns giant and smashes the virus → stars pour down until
    they fill the screen → everything clears and the app is there. All drawn here on a canvas (no downloads). */
 (function () {
   'use strict';
   var q = location.search, force = /[?&]intro=1/.test(q);
-  function cairoDay() { try { var p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); return p; } catch (e) { return ''; } }
-  var d = cairoDay(), inUpdate = d >= '2026-12-09' && d <= '2026-12-12';
+  // only on 9 Dec, from 01:00 Cairo (not before — the update is already on phones from 8 Dec 21:00, but locked)
+  var inUpdate = Date.now() >= Date.parse('2026-12-09T01:00:00+02:00') && Date.now() < Date.parse('2026-12-10T00:00:00+02:00');
   var seen = false; try { seen = sessionStorage.getItem('ds_intro912') === '1'; } catch (e) {}
   if (!force && (!inUpdate || seen)) return;
   if (/[?&]intro=0/.test(q)) return;
   try { sessionStorage.setItem('ds_intro912', '1'); } catch (e) {}
-  var reduce = matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduce = (matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || (function () { try { return localStorage.getItem('ds_motion') === 'less'; } catch (e) { return false; } })();
+  try { if (localStorage.getItem('ds_bday') === 'off' && !force) return; } catch (e) {}
   var EN = (function () { try { return localStorage.getItem('aser_lang') === 'en'; } catch (e) { return false; } })();
 
   var box = document.createElement('div');
@@ -134,6 +136,24 @@
     return gy;
   }
 
+  // the crowd running away (adults and kids) and the kid who falls
+  var SH = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#f97316', '#0ea5e9', '#ec4899', '#14b8a6', '#f43f5e'];
+  var crowd = []; for (i = 0; i < 22; i++) crowd.push({ x0: 0.5 + Math.random() * 0.9, v: 0.32 + Math.random() * 0.22, kid: Math.random() < 0.35, c: SH[i % SH.length], ph: Math.random() * 6, hair: Math.random() < 0.5 ? '#111827' : '#7c2d12' });
+  function person(x, y, s, col, run, kid, hair, fallen, cheer) {
+    g.save(); g.translate(x, y); g.scale(-s, s);   // they run to the left
+    if (fallen) { g.rotate(-0.9 * fallen); }
+    var sw = Math.sin(run) * 0.9, h = kid ? 0.62 : 1;
+    g.scale(h, h); g.lineCap = 'round'; g.strokeStyle = '#1f2937'; g.lineWidth = 8;
+    [[-5, sw], [5, -sw]].forEach(function (L) { g.beginPath(); g.moveTo(L[0], -40); g.lineTo(L[0] + Math.sin(L[1]) * 16, -20); g.lineTo(L[0] + Math.sin(L[1] - 0.6) * 14 + Math.sin(L[1]) * 16, 0); g.stroke(); });
+    g.fillStyle = col; g.beginPath(); g.roundRect(-12, -78, 24, 42, 8); g.fill();
+    g.strokeStyle = col; g.lineWidth = 7;
+    if (cheer) { g.beginPath(); g.moveTo(-9, -72); g.lineTo(-18, -104); g.moveTo(9, -72); g.lineTo(18, -104); g.stroke(); }
+    else [[-9, -sw], [9, sw]].forEach(function (A) { g.beginPath(); g.moveTo(A[0], -72); g.lineTo(A[0] + Math.sin(A[1]) * 22, -72 + Math.cos(A[1]) * 26); g.stroke(); });
+    g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(0, -92, 13, 0, 7); g.fill();
+    g.fillStyle = hair; g.beginPath(); g.arc(0, -96, 13.5, Math.PI, 0); g.fill();
+    g.restore();
+  }
+
   // falling stars (hit the hero, fill his bar) and the final star rain
   var hits = [], nextStar = 7.0, gap = 0.75, power = 0, rain = [], parts = [], flash = 0;
   function frame(now) {
@@ -154,9 +174,9 @@
     vy = gy + vr * 1.3 - rise * vr * 2.4;
     var vScale = 0.3 + rise * 0.7, dead = t > 12.2;
     var grabK = ease(k01(t, 4.9, 5.7));
-    var hs = 1.4 * S, hx = W * 0.36, hy = gy;
+    var hs = 1.4 * S, hx = W * 0.36 + ease(k01(t, 3.0, 3.6)) * W * 0.08, hy = gy;   // steps in front of the kid
     var giant = ease(k01(t, 11, 11.9));
-    if (t > 5.5 && t < 10.6) { var lift = ease(k01(t, 5.5, 6.4)); hx = W * 0.36 + lift * (W * 0.18); hy = gy - lift * vr * 0.6 + Math.sin(t * 20) * 2; }
+    if (t > 5.5 && t < 10.6) { var lift = ease(k01(t, 5.5, 6.4)); hx = W * 0.44 + lift * (W * 0.12); hy = gy - lift * vr * 0.6 + Math.sin(t * 20) * 2; }
     else if (t >= 10.6 && t < 11) { var fall = k01(t, 10.6, 11); hx = W * 0.54 - fall * W * 0.12; hy = gy - vr * 0.6 * (1 - fall * fall); }
     else if (t >= 11) { hx = W * 0.34; hy = gy; }
     var hsNow = hs * (1 + giant * Math.min(2.3, (H * 0.55) / (120 * hs) - 1));
@@ -170,6 +190,13 @@
     }
     if (t > 12.2 && !parts.done) { parts.done = 1; for (var i = 0; i < 90; i++) { var a = Math.random() * 6.3, sp = 200 + Math.random() * 600; parts.push({ x: vx + 40, y: vy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 200, r: 4 + Math.random() * 12, life: 1.4 }); } flash = 1; }
     parts.forEach(function (p) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; p.life -= dt; g.globalAlpha = cl(p.life, 0, 1); g.fillStyle = p.r > 9 ? '#65a30d' : '#bef264'; g.beginPath(); g.arc(p.x, p.y, p.r * S, 0, 7); g.fill(); g.globalAlpha = 1; });
+
+    // ---- the crowd: runs off to the left; one kid falls at 2 s and stays behind the hero ----
+    crowd.forEach(function (p) { var x = p.x0 * W - (t + 0.6) * p.v * W; if (x < -60 || t > 9) return; person(x, gy, (p.kid ? 1.25 : 1.3) * S, p.c, t * 14 + p.ph, p.kid, p.hair, 0, 0); });
+    var kx = t < 2 ? W * (0.62 - t * 0.19) : W * 0.24, kFall = t < 2 ? 0 : t < 2.3 ? (t - 2) / 0.3 : t < 11 ? 1 : Math.max(0, 1 - (t - 11) * 3);
+    person(kx, gy, 1.25 * S, '#facc15', t < 2 ? t * 14 : 0, true, '#7c2d12', kFall, t > 11.6);
+    if (t > 2.3 && t < 10.6) { g.font = (22 * S | 0) + 'px system-ui'; g.textAlign = 'center'; g.fillText(t < 5 ? '😢' : '😱', kx - 4 * S, gy - 70 * S); }
+    if (t > 11.6 && t < 12.6) { g.font = (26 * S | 0) + 'px system-ui'; g.textAlign = 'center'; g.fillText('🥳', kx, gy - 95 * S); }
 
     // ---- hero ----
     var face = t < 3.4 ? -1 : 1, look = t > 2.4 && t < 3.4;   // runs to the left, looks back over his shoulder, then turns to face the virus

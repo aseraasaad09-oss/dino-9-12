@@ -36,7 +36,7 @@
   }
   function particles(kind) {
     var cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9990'; document.body.appendChild(cv); nodes.push(cv);
-    var cx = cv.getContext('2d'), ps = [], N = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : matchMedia('(pointer:coarse)').matches ? 12 : 45, glyph = { snow: ['❄', '•', '❅'], bats: ['🦇', '🦇', '🍬'], lanterns: ['🏮', '⭐', '🌙'], confetti: ['🎉', '🎈', '✨', '🎁'] }[kind];
+    var cx = cv.getContext('2d'), ps = [], N = matchMedia('(prefers-reduced-motion: reduce)').matches || window.DS_LESS_MOTION ? 0 : matchMedia('(pointer:coarse)').matches ? 12 : 45, glyph = { snow: ['❄', '•', '❅'], bats: ['🦇', '🦇', '🍬'], lanterns: ['🏮', '⭐', '🌙'], confetti: ['🎉', '🎈', '✨', '🎁'] }[kind];
     function rs() { cv.width = innerWidth; cv.height = innerHeight; } rs(); addEventListener('resize', rs);
     for (var i = 0; i < N; i++) ps.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, s: 10 + Math.random() * 14, v: 20 + Math.random() * 40, w: Math.random() * 6, g: glyph[i % glyph.length] });
     var last = performance.now(), until = last + 25000;   // 25 s, then it stops so it never gets in the way
@@ -49,7 +49,7 @@
   }
   function apply() {
     clear(); var off = false; try { off = localStorage.getItem('ds_events') === 'off'; } catch (e) {}
-    var d = new Date(), key = pick(d); if (off || !key) return; var th = THEMES[key];
+    var d = new Date(), key = pick(d); if (key === 'bday') { try { if (localStorage.getItem('ds_bday') === 'off') off = true; } catch (e) {} } if (off || !key) return; var th = THEMES[key];
     document.documentElement.setAttribute('data-season', key);
     favicon(th.ic);
     var meta = document.querySelector('meta[name="theme-color"]'); if (meta) { meta.dataset.old = meta.dataset.old || meta.content; meta.content = th.col; }

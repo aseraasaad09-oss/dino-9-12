@@ -142,7 +142,15 @@
   function navLabel() { var c = document.getElementById('navCur'), a = document.querySelector('nav.main a.on'); if (c) c.textContent = a ? a.textContent.trim() : DSA.t('Zones', 'المناطق'); }
   (function () {
     var t = document.getElementById('navTog'); if (!t) return;
-    t.addEventListener('click', function (e) { e.stopPropagation(); navLabel(); navOpen(!document.body.classList.contains('nav-open')); });
+    // 9/12: the arrow tab can be dragged left/right and stays where you put it (double tap = back to the middle)
+    var nx = 0; try { nx = +localStorage.getItem('ds_navtab_x') || 0; } catch (e) {}
+    var place = function () { t.style.transform = nx ? 'translateX(' + nx + 'px)' : ''; }; place();
+    var dg = null, moved = false;
+    t.addEventListener('pointerdown', function (e) { dg = { x: e.clientX, x0: nx }; moved = false; });
+    addEventListener('pointermove', function (e) { if (!dg) return; var d = e.clientX - dg.x; if (Math.abs(d) > 10) moved = true; if (moved) { var lim = innerWidth / 2 - 50; nx = Math.max(-lim, Math.min(lim, dg.x0 + d)); place(); } });
+    addEventListener('pointerup', function () { if (dg && moved) { try { localStorage.setItem('ds_navtab_x', String(Math.round(nx))); } catch (e) {} } dg = null; });
+    t.addEventListener('dblclick', function () { nx = 0; place(); try { localStorage.removeItem('ds_navtab_x'); } catch (e) {} });
+    t.addEventListener('click', function (e) { e.stopPropagation(); if (moved) { moved = false; return; } navLabel(); navOpen(!document.body.classList.contains('nav-open')); });
     document.addEventListener('click', function (e) { if (!document.body.classList.contains('nav-open')) return; if (e.target.closest('#nav a') || !e.target.closest('#navDrop')) navOpen(false); });
     addEventListener('keydown', function (e) { if (e.key === 'Escape') navOpen(false); });
     addEventListener('blur', function () { navOpen(false); });   // a tap inside a game / iframe folds it too

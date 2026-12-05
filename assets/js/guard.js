@@ -1,0 +1,21 @@
+/* DINOSPEAR guard V01 — © Aser Asaad. All rights reserved.
+   If someone copies the files and puts them on their own site, this page stops there and sends people to the real DINOSPEAR.
+   (A static site can never be 100% copy-proof — this makes a stolen copy useless and shows who made it.) */
+(function () {
+  var OK = /^(aseraasaad09-oss\.github\.io|localhost|127\.0\.0\.1|\[::1\])$/i;
+  var h = location.hostname;
+  if (location.protocol === 'file:' || OK.test(h)) return;
+  if (/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)) return; // a phone testing on the home Wi-Fi
+  var REAL = 'https://aseraasaad09-oss.github.io/dinospear/';
+  function block() {
+    var en = false; try { en = localStorage.getItem('aser_lang') === 'en'; } catch (e) {}
+    document.documentElement.innerHTML = '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DINOSPEAR</title></head>' +
+      '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#fff;font-family:Cairo,system-ui,sans-serif;text-align:center;padding:20px">' +
+      '<div><div style="font-size:64px">🦖🔒</div><h1 style="margin:8px 0">' + (en ? 'This is a copied version of DINOSPEAR' : 'دي نسخة منقولة من DINOSPEAR') + '</h1>' +
+      '<p style="opacity:.8;line-height:1.7">' + (en ? 'DINOSPEAR is made by Aser Asaad. The real app is here:' : 'DINOSPEAR من عمل آسر أسعد. التطبيق الحقيقي هنا:') + '</p>' +
+      '<a href="' + REAL + '" style="display:inline-block;margin-top:10px;background:#22c55e;color:#052e16;font-weight:900;padding:12px 22px;border-radius:14px;text-decoration:none">▶ DINOSPEAR</a></div></body>';
+  }
+  if (document.documentElement) block();
+  document.addEventListener('DOMContentLoaded', block);
+  setTimeout(function () { location.replace(REAL); }, 8000);
+})();

@@ -132,7 +132,7 @@ input:focus,textarea:focus{outline:none;border-color:#22c55e}
 
 <script src="../assets/vendor/supabase-2.45.4.js"></script>
 <script src="../key.js"></script>
-<script src="../assets/js/ds_draw.js?v=V01"></script>
+<script src="../assets/js/ds_draw.js?v=V02"></script>
 <script>
 (function () {
   'use strict';
@@ -245,7 +245,7 @@ input:focus,textarea:focus{outline:none;border-color:#22c55e}
     { k: 'w_extra1', t: 1, en: 'One more thing in the world', ar: 'حاجة كمان في العالم' }, { k: 'w_extra2', t: 1, en: 'Another thing', ar: 'حاجة تانية' }, { k: 'w_extra3', t: 1, en: 'Another thing', ar: 'حاجة تالتة' }, { k: 'w_goal', t: 1, en: 'What must the hero do in the end?', ar: 'البطل لازم يعمل إيه في الآخر؟' }
   ];
   var draft = null, qOpen = { 'Hero': false }, sqCache = null;
-  import('./tt_world.js').then(function (m) { window.TT_SQ = m.storyQuestions; window.TT_IV = m.interview; window.TT_AN = m.analyse; window.TT_MN = m.MODE_NAMES; window.TT_BRAIN = m.brain; window.TT_TRAITS = m.TRAITS; if (!$('pAsk').hidden) renderQs(); }).catch(function (e) { console.error(e); });
+  import('./tt_world.js?v=V912e').then(function (m) { window.TT_SQ = m.storyQuestions; window.TT_IV = m.interview; window.TT_AN = m.analyse; window.TT_MN = m.MODE_NAMES; window.TT_BRAIN = m.brain; window.TT_TRAITS = m.TRAITS; if (!$('pAsk').hidden) renderQs(); }).catch(function (e) { console.error(e); });
   function newDraft() { return { id: 'g' + Date.now(), title: '', story: '', ans: { genre: 'story', view: '3d', type: 'adv', shape: 'circle', color: '#22c55e', attack: 'sword', enemy: 'auto', map: 'auto', time: 'auto', weather: 'auto', cam: '3rd', level: '2', goal: 'stars', hand: 'r', joy: 'm', keys: 'both', dash: 'yes', djump: 'no', about: '' }, v: 1, remote: null }; }
   // ---------- V07: the interview — "found in your story" (no question) · basic (must) · optional (more exact) ----------
   var ivCache = null;
@@ -599,7 +599,7 @@ input:focus,textarea:focus{outline:none;border-color:#22c55e}
     window.TT_CUR = g;
     if (g.big && g.cut) { full(g).then(function (g2) { if (!g2.cut) play(g2); else alertMsg(T('The full story was not found on this device', 'القصة الكاملة مش موجودة على الجهاز ده')); }); return; }
     var a0 = Object.assign(newDraft().ans, g.ans || {});
-    if (a0.view !== '2d') { $('pHome').hidden = $('pWrite').hidden = $('pAsk').hidden = true; import('./tt_world.js').then(function (m) { m.playWorld(Object.assign({}, g, { ans: a0 }), { onExit: function () { home(); } }); }).catch(function (e) { alertMsg(T('Could not load the 3D game. Check the internet.', 'اللعبة 3D ما اتحملتش. اتأكد من النت.')); home(); }); return; }
+    if (a0.view !== '2d') { $('pHome').hidden = $('pWrite').hidden = $('pAsk').hidden = true; import('./tt_world.js?v=V912e').then(function (m) { m.playWorld(Object.assign({}, g, { ans: a0 }), { onExit: function () { home(); } }); }).catch(function (e) { alertMsg(T('Could not load the 3D game. Check the internet.', 'اللعبة 3D ما اتحملتش. اتأكد من النت.')); home(); }); return; }
     var spec = g.spec || readStory(g.story, g.title), ans = Object.assign(newDraft().ans, g.ans || {});
     ans.type = 'plat';  // 2D is always seen from the side, never from the top
     G = { g: g, spec: spec, ans: ans, ch: 0, hp: 3, L: null, hero: null, inv: 0, cool: 0, shots: [], key: false, got: 0, shake: 0 };
@@ -917,37 +917,65 @@ input:focus,textarea:focus{outline:none;border-color:#22c55e}
 </script>
 <script src="../assets/js/game_admin.js?v=V64" defer></script>
 <script>
-/* THE TEXT · my hero V01 (9/12): draw your own hero (used in 2D and in 3D) or pick its colours for the 3D body. Saved on this phone (localStorage tt_hero). */
+/* THE TEXT · my hero V02 (9/12): draw your hero from the FRONT, the SIDE and the BACK — the 3D body is carved from the three drawings
+   (a wide line from the front + a thin line from the side = a flat, wide part). Or a paper cut-out, or just colours. Saved on this phone (localStorage tt_hero). */
 (function () {
   var EN = (function () { try { return localStorage.getItem('aser_lang') === 'en'; } catch (e) { return false; } })(), T = function (e, a) { return EN ? e : a; };
+  var VIEWS = [['draw', T('Front', 'قدّام'), '🧍'], ['side', T('Side (looking right)', 'جنب (باصص يمين)'), '🚶'], ['back', T('Back', 'ضهر'), '🔙']];
   function get() { try { return JSON.parse(localStorage.getItem('tt_hero') || '{}') || {}; } catch (e) { return {}; } }
   function put(o) { try { localStorage.setItem('tt_hero', JSON.stringify(o)); } catch (e) { alert(T('No space on this phone for the drawing', 'مفيش مساحة على الجهاز للرسمة')); } load(); }
-  function load() { var h = get(); window.TTH = h; if (h.draw) { var im = new Image(); im.src = h.draw; window.TTH_IMG = im; } else window.TTH_IMG = null; }
+  function img(src) { if (!src) return null; var im = new Image(); im.src = src; return im; }
+  function load() { var h = get(); window.TTH = h; window.TTH_IMG = img(h.draw); window.TTH_SIDE = img(h.side); window.TTH_BACK = img(h.back); }
   load();
+  var LINES = function () { return [[0.06, T('top of the head', 'أعلى الراس')], [0.3, T('neck', 'الرقبة')], [0.58, T('waist', 'الوسط')], [0.96, T('feet', 'الرجلين')]]; };
+  function preview(h, box) {   // a small turning 3D preview of the carved hero
+    if (!h.draw) { box.innerHTML = '<div style="opacity:.6;padding:30px 8px">' + T('No drawing yet — the 3D body uses the colours below', 'لسه مفيش رسمة — الجسم الـ3D هياخد الألوان اللي تحت') + '</div>'; return; }
+    if (h.mode === 'paper') { box.innerHTML = '<img src="' + h.draw + '" style="max-width:150px;max-height:150px">'; return; }
+    box.innerHTML = '<div style="opacity:.6;padding:30px 0">⏳</div>';
+    Promise.all([import('three'), import('./tt_hero3d.js?v=V01')]).then(function (m) {
+      var THREE = m[0], ims = [img(h.draw), img(h.side), img(h.back)];
+      return Promise.all(ims.map(function (i) { return !i ? null : i.complete ? i : new Promise(function (r) { i.onload = function () { r(i); }; i.onerror = function () { r(null); }; }); })).then(function (L) {
+        var hero = m[1].buildHero3D(THREE, { front: L[0], side: L[1], back: L[2] }); if (!hero) { box.textContent = '—'; return; }
+        var r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setSize(220, 220); r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.outputColorSpace = THREE.SRGBColorSpace;
+        var sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, 0.1, 50); cam.position.set(0, 1.3, 5.2); cam.lookAt(0, 1, 0);
+        sc.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2.2)); var d = new THREE.DirectionalLight(0xffffff, 1.6); d.position.set(3, 5, 4); sc.add(d); sc.add(hero);
+        box.innerHTML = ''; box.appendChild(r.domElement); var drag = null, ry = 0.5, t0 = performance.now();
+        r.domElement.style.touchAction = 'none'; r.domElement.onpointerdown = function (e) { drag = e.clientX; }; r.domElement.onpointermove = function (e) { if (drag != null) { ry += (e.clientX - drag) * 0.02; drag = e.clientX; } }; r.domElement.onpointerup = function () { drag = null; };
+        (function loop() { if (!r.domElement.isConnected) { r.dispose(); return; } var now = performance.now(); if (drag == null) ry += 0.012; hero.rotation.y = ry; hero.userData.anim(0.016, Math.sin(now / 900) > 0 ? 1 : 0); r.render(sc, cam); requestAnimationFrame(loop); })();
+      });
+    }).catch(function () { box.innerHTML = '<img src="' + h.draw + '" style="max-width:150px;max-height:150px">'; });
+  }
   function panel() {
     var h = get(), bg = document.createElement('div');
     bg.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(2,6,23,.7);display:flex;align-items:center;justify-content:center;padding:14px';
     var row = function (k, lab, def) { return '<label style="display:flex;justify-content:space-between;align-items:center;margin:6px 0;font-weight:800">' + lab + '<input type="color" data-c="' + k + '" value="' + (h[k] || def) + '" style="width:54px;height:36px;border:0;background:none"></label>'; };
-    bg.innerHTML = '<div style="background:#0f172a;color:#fff;border-radius:20px;padding:16px;width:min(380px,100%);max-height:92vh;overflow:auto;font-family:Cairo,system-ui" dir="' + (EN ? 'ltr' : 'rtl') + '">' +
-      '<h3 style="margin:0 0 8px">🎨 ' + T('My hero', 'شخصيتي') + '</h3>' +
-      '<div style="text-align:center;background:#1e293b;border-radius:14px;padding:8px;min-height:120px">' + (h.draw ? '<img src="' + h.draw + '" style="max-width:150px;max-height:150px">' : '<div style="opacity:.6;padding:30px 0">' + T('No drawing yet — the 3D body uses the colours below', 'لسه مفيش رسمة — الجسم الـ3D هياخد الألوان اللي تحت') + '</div>') + '</div>' +
-      '<button type="button" data-draw style="width:100%;margin:8px 0;border:0;border-radius:12px;padding:10px;font:800 16px inherit;background:#22c55e;color:#fff">✏️ ' + T('Draw my hero', 'ارسم بطلي') + '</button>' +
-      (h.draw ? '<button type="button" data-clear style="width:100%;margin:0 0 8px;border:0;border-radius:12px;padding:8px;font:800 14px inherit;background:#7f1d1d;color:#fff">🗑️ ' + T('Remove the drawing', 'امسح الرسمة') + '</button>' : '') +
+    var B = 'border:0;border-radius:12px;padding:9px;font:800 14px inherit;color:#fff;cursor:pointer;';
+    bg.innerHTML = '<div style="background:#0f172a;color:#fff;border-radius:20px;padding:16px;width:min(400px,100%);max-height:92vh;overflow:auto;font-family:Cairo,system-ui" dir="' + (EN ? 'ltr' : 'rtl') + '">' +
+      '<h3 style="margin:0 0 6px">🎨 ' + T('My hero', 'شخصيتي') + '</h3>' +
+      '<div style="opacity:.75;font-size:13px;margin-bottom:8px">' + T('Draw it from the front, the side and the back. The 3D body follows your lines: wide from the front + thin from the side = flat and wide.', 'ارسمه من قدّام ومن الجنب ومن ضهره. الجسم الـ3D بيمشي على خطوطك: عريض من قدّام + رفيع من الجنب = حتة مفلطحة وعريضة.') + '</div>' +
+      '<div data-pv style="display:grid;place-items:center;background:#1e293b;border-radius:14px;padding:6px;min-height:150px"></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">' + VIEWS.map(function (v) { return '<button type="button" data-v="' + v[0] + '" style="' + B + 'background:' + (h[v[0]] ? '#15803d' : '#334155') + ';display:flex;flex-direction:column;align-items:center;gap:4px">' + (h[v[0]] ? '<img src="' + h[v[0]] + '" style="width:54px;height:54px;object-fit:contain;background:#0b1020;border-radius:8px">' : '<span style="font-size:30px">' + v[2] + '</span>') + '<span>✏️ ' + v[1] + '</span></button>'; }).join('') + '</div>' +
+      (h.draw ? '<div style="display:flex;gap:6px;margin-bottom:8px"><button type="button" data-mode="3d" style="' + B + 'flex:1;background:' + (h.mode !== 'paper' ? '#7c3aed' : '#334155') + '">🧊 ' + T('3D body', 'مجسّم 3D') + '</button><button type="button" data-mode="paper" style="' + B + 'flex:1;background:' + (h.mode === 'paper' ? '#7c3aed' : '#334155') + '">📄 ' + T('Paper cut-out', 'ورقة مقصوصة') + '</button></div>' +
+        '<button type="button" data-clear style="' + B + 'width:100%;margin:0 0 8px;background:#7f1d1d">🗑️ ' + T('Remove the drawings', 'امسح الرسومات') + '</button>' : '') +
       '<div style="opacity:.75;font-size:13px;margin:6px 0">' + T('3D body colours (used when there is no drawing):', 'ألوان الجسم الـ3D (لو مفيش رسمة):') + '</div>' +
       row('skin', T('Skin', 'البشرة'), '#f2c49b') + row('shirt', T('Shirt', 'التيشيرت'), '#2563eb') + row('pants', T('Trousers', 'البنطلون'), '#1e293b') + row('hair', T('Hair', 'الشعر'), '#3b2314') +
-      '<button type="button" data-ok style="width:100%;margin-top:8px;border:0;border-radius:12px;padding:10px;font:800 16px inherit;background:#3b82f6;color:#fff">' + T('Save', 'حفظ') + '</button></div>';
+      '<button type="button" data-ok style="' + B + 'width:100%;margin-top:8px;padding:10px;font-size:16px;background:#3b82f6">' + T('Save', 'حفظ') + '</button></div>';
     document.body.appendChild(bg);
+    preview(h, bg.querySelector('[data-pv]'));
+    var keep = function () { bg.querySelectorAll('[data-c]').forEach(function (i) { h[i.getAttribute('data-c')] = i.value; }); };
     bg.onclick = function (e) { if (e.target === bg) bg.remove(); };
-    bg.querySelector('[data-ok]').onclick = function () { bg.querySelectorAll('[data-c]').forEach(function (i) { h[i.getAttribute('data-c')] = i.value; }); put(h); bg.remove(); };
-    var cl = bg.querySelector('[data-clear]'); if (cl) cl.onclick = function () { delete h.draw; put(h); bg.remove(); panel(); };
-    bg.querySelector('[data-draw]').onclick = function () {
+    bg.querySelector('[data-ok]').onclick = function () { keep(); put(h); bg.remove(); };
+    bg.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { keep(); h.mode = b.getAttribute('data-mode'); put(h); bg.remove(); panel(); }; });
+    var cl = bg.querySelector('[data-clear]'); if (cl) cl.onclick = function () { delete h.draw; delete h.side; delete h.back; put(h); bg.remove(); panel(); };
+    bg.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () {
       if (!window.DSDraw) return alert(T('The drawing tool did not load', 'أداة الرسم ما اتحملتش'));
-      bg.remove();
-      DSDraw.open({ w: 512, h: 512, bg: null, title: T('Draw your hero (standing up)', 'ارسم بطلك (واقف على رجليه)'), onDone: function (cv) {
-        var c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(cv, 0, 0, 256, 256);   // small: fits the phone storage, loads fast in the game
-        h.draw = c.toDataURL('image/png'); put(h); panel();
-      }, onCancel: panel });
-    };
+      keep(); var k = b.getAttribute('data-v'), v = VIEWS.filter(function (x) { return x[0] === k; })[0]; bg.remove();
+      var start = img(h[k]), front = k !== 'draw' ? img(h.draw) : null;
+      var go = function () { DSDraw.open({ w: 512, h: 512, bg: null, start: start && start.complete ? start : null, mirror: k !== 'side', guide: k === 'back' ? front : k === 'side' ? null : null, guideFlip: k === 'back', lines: LINES(),
+        title: T('Draw your hero', 'ارسم بطلك') + ' — ' + v[1] + (k === 'side' ? ' · ' + T('keep the yellow lines', 'خليك على الخطوط الصفرا') : ''),
+        onDone: function (cv) { var c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(cv, 0, 0, 256, 256); h[k] = c.toDataURL('image/png'); if (!h.mode) h.mode = '3d'; put(h); panel(); }, onCancel: panel }); };
+      var waits = [start, front].filter(function (i) { return i && !i.complete; }); if (waits.length) Promise.all(waits.map(function (i) { return new Promise(function (r) { i.onload = i.onerror = r; }); })).then(go); else go();
+    }; });
   }
   function wire() { var b = document.getElementById('bHero'); if (b) { if (!b.textContent) b.textContent = EN ? b.getAttribute('data-en') : b.getAttribute('data-ar'); b.onclick = panel; } }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();

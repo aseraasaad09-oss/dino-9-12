@@ -2,6 +2,8 @@
 // Turns a story + the player's choices into a real 3D game you play in 3rd or 1st person (never from the top).
 // The story decides the places, the things in the world, the enemies, the friends and the quests of every chapter;
 // the choices decide the map shape, time of day, weather, enemies, attack, difficulty and controls.
+import { makeMonster } from './tt_monsters.js?v=V01';
+import { buildHero3D } from './tt_hero3d.js?v=V01';
 import { THREE, preload, model, hasModel, makeChar, beep as beep0, T, store, view, cycleView, camDir, IS_PHONE, autoQuality } from './engine.js';
 let SND = 1; const beep = (f, d, t, v) => { if (SND > 0) beep0(f, d, t, (v || 0.05) * SND); };
 const COLORS = { red: '#ef4444', 'أحمر': '#ef4444', 'احمر': '#ef4444', blue: '#3b82f6', 'أزرق': '#3b82f6', 'ازرق': '#3b82f6', green: '#22c55e', 'أخضر': '#22c55e', 'اخضر': '#22c55e', yellow: '#facc15', 'أصفر': '#facc15', 'اصفر': '#facc15', black: '#111827', 'أسود': '#111827', 'اسود': '#111827', white: '#f8fafc', 'أبيض': '#f8fafc', 'ابيض': '#f8fafc', purple: '#a855f7', 'بنفسجي': '#a855f7', 'موف': '#a855f7', orange: '#f97316', 'برتقالي': '#f97316', pink: '#ec4899', 'بمبي': '#ec4899', 'وردي': '#ec4899', gold: '#eab308', 'دهبي': '#eab308', 'ذهبي': '#eab308', grey: '#9ca3af', gray: '#9ca3af', 'رمادي': '#9ca3af', brown: '#92400e', 'بني': '#92400e' };
@@ -370,7 +372,7 @@ export async function playWorld(g, opts) {
   const heroDino = (() => { const s = String(g.story || ''), hn = String(spec.hero || ''); const i = hn ? s.indexOf(hn) : -1;
     const near = i >= 0 ? s.slice(Math.max(0, i - 40), i + hn.length + 25) : s.slice(0, 120); return /(داينو|ديناصور|dino)/i.test(near); })();
   function makeDinoHero() {
-    const m = model('dinopet'); if (!m) return null; const grp = new THREE.Group(); m.scale.setScalar(2.2); m.rotation.y = Math.PI; grp.add(m);   // the pet model faces the other way
+    const m = model('dinopet'); if (!m) return null; const grp = new THREE.Group(); m.scale.setScalar(2.2); grp.add(m);   // 9/12: faces +z like every model (the hero group turns itself)
     const sh = new THREE.Mesh(new THREE.CircleGeometry(0.6, 20), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.25, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; grp.add(sh);
     let t = 0; grp.userData.anim = (dt, speed) => { t += dt * (3 + speed * 2.2); const k = Math.min(1, speed); m.position.y = Math.abs(Math.sin(t)) * 0.1 * k; m.rotation.z = Math.sin(t) * 0.07 * k; };
     grp.userData.head = grp; grp.userData.body = m; return grp;
@@ -486,7 +488,9 @@ export async function playWorld(g, opts) {
     const TH = (typeof window !== 'undefined' && window.TTH) || {}, hx = v => v ? parseInt(String(v).slice(1), 16) : undefined;
     hero.mesh = (!TH.draw && heroDino && makeDinoHero()) || makeChar({ shirt: hx(TH.shirt) ?? col, pants: hx(TH.pants) ?? 0x1e293b, hair: hx(TH.hair) ?? 0x3b2314, skin: hx(TH.skin) ?? 0xf2c49b });
     // 9/12: your own drawing is your hero — a paper cut-out that always faces the camera, standing on the ground
-    if (TH.draw && window.TTH_IMG && window.TTH_IMG.naturalWidth) {
+    const carved = TH.draw && TH.mode !== 'paper' && window.TTH_IMG && window.TTH_IMG.naturalWidth ? buildHero3D(THREE, { front: window.TTH_IMG, side: window.TTH_SIDE, back: window.TTH_BACK }) : null;   // 9/12 V02: carved from your front/side/back drawings
+    if (carved) hero.mesh = carved;
+    else if (TH.draw && window.TTH_IMG && window.TTH_IMG.naturalWidth) {
       hero.mesh.traverse(o => { if (o.isMesh && !/shadow/i.test(o.name)) o.visible = false; });
       const tx = new THREE.CanvasTexture(window.TTH_IMG); tx.colorSpace = THREE.SRGBColorSpace;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, alphaTest: 0.05 })); sp.scale.set(2.3, 2.3, 1); sp.position.y = 1.15; hero.mesh.add(sp); hero.paper = sp;
@@ -517,7 +521,7 @@ export async function playWorld(g, opts) {
   }
   function spawnFoe(x, z, boss) {
     const kind = boss ? H.bossKind : H.foeKind;
-    let m = kind === 'soldier' ? makeChar({ shirt: 0x991b1b, pants: 0x111827, hair: 0x111111, glow: 0xff3333 }) : model(KIND_MODEL[kind] || 'creature');
+    let m = kind === 'soldier' ? makeChar({ shirt: 0x991b1b, pants: 0x111827, hair: 0x111111, glow: 0xff3333 }) : (kind === 'creature' || kind === 'ghost' || kind === 'robot' || kind === 'dragon' ? makeMonster(THREE, kind) : null) || model(KIND_MODEL[kind] || 'creature');
     if (!m) m = makeChar({ shirt: 0x7f1d1d });
     const s = (boss ? (kind === 'dragon' ? 1.6 : 2.2) * X.bsize : (kind === 'dragon' ? 0.7 : 1) * X.fsize);
     if (X.foeCol && !boss) m.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.material = o.material.clone(); o.material.color.lerp(new THREE.Color(X.foeCol), 0.6); } });
@@ -693,7 +697,7 @@ export async function playWorld(g, opts) {
     if (H.water && Math.hypot(hero.pos.x, hero.pos.z) > bounds - 0.6) { const a = Math.atan2(hero.pos.z, hero.pos.x); hero.pos.x = Math.cos(a) * (bounds - 0.6); hero.pos.z = Math.sin(a) * (bounds - 0.6); }
     if (H.shape === 'arena' && Math.hypot(hero.pos.x, hero.pos.z) > bounds - 1.4) { const a = Math.atan2(hero.pos.z, hero.pos.x); hero.pos.x = Math.cos(a) * (bounds - 1.4); hero.pos.z = Math.sin(a) * (bounds - 1.4); }
     if (H.side) hero.pos.x = Math.max(-H.side, Math.min(H.side, hero.pos.x));
-    hero.mesh.position.copy(hero.pos); hero.mesh.rotation.y = hero.dir; if (hero.mesh.userData.anim) hero.mesh.userData.anim(dt, mag * (hero.dash > 0 ? 2 : 1));
+    hero.mesh.position.copy(hero.pos); hero.mesh.rotation.y = hero.dir + Math.PI; if (hero.mesh.userData.anim) hero.mesh.userData.anim(dt, mag * (hero.dash > 0 ? 2 : 1));
     hero.mesh.visible = !hero.hidden && view.mode !== 2 && !(hero.inv > 0 && Math.sin(t * 30) > 0.3);
     hero.inv -= dt; hero.cd -= dt;
     // attack
@@ -719,7 +723,7 @@ export async function playWorld(g, opts) {
       if (!f.alive) return; f.t += dt; f.cd -= dt;
       const dd = f.pos.distanceTo(hero.pos), sees = !hero.hidden && (dd < (f.boss ? 40 : 15 + lvl * 2) || f.hunt);
       let tx, tz; if (sees) { tx = hero.pos.x - f.pos.x; tz = hero.pos.z - f.pos.z; } else { tx = Math.sin(f.t * 0.4) * 4 + f.home.x - f.pos.x; tz = Math.cos(f.t * 0.3) * 4 + f.home.z - f.pos.z; }
-      const l = Math.hypot(tx, tz); if (l > 0.8) { const s = f.speed * (sees ? 1 : 0.4) * dt; tryMove(f.pos, tx / l * s, tz / l * s, f.r * 0.6); f.m.rotation.y = Math.atan2(tx, tz) + (f.kind === 'dragon' || f.kind === 'robot' || f.kind === 'creature' || f.kind === 'ghost' ? Math.PI : 0); }
+      const l = Math.hypot(tx, tz); if (l > 0.8) { const s = f.speed * (sees ? 1 : 0.4) * dt; tryMove(f.pos, tx / l * s, tz / l * s, f.r * 0.6); f.m.rotation.y = Math.atan2(tx, tz); }
       const fy = groundAt(f.pos.x, f.pos.z); f.pos.y = f.fly ? Math.max(fy, 0) + 1 + Math.sin(f.t * 2) * 0.4 : fy > -50 ? fy : f.pos.y;
       f.m.position.copy(f.pos); if (f.m.userData.anim) f.m.userData.anim(dt, sees ? 1.2 : 0.5, true);
       if (dd < f.r + 0.7 && Math.abs(f.pos.y - hero.pos.y) < 2.2 && f.cd <= 0) { f.cd = 1; hurt(f.boss ? 2 : 1); }

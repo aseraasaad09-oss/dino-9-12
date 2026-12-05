@@ -37,7 +37,7 @@ input,select{border:1px solid #334155;background:#0f172a;color:#fff;border-radiu
 <div id="map"><div id="mapHint">اسحب عشان تلف · دوس على مدينة</div></div>
 <div class="tabs" id="tabs">
   <button data-p="mine" class="on">🏙️ مدينتي</button><button data-p="cities">🗺️ المدن</button><button data-p="war">⚔️ الحرب</button>
-  <button data-p="safe">🔐 الخزنة</button><button data-p="heist">🏦 سرقة البنك</button><button data-p="coup">✊ الانقلاب</button><button data-p="news">📰 الأخبار</button>
+  <button data-p="safe">🔐 الخزنة</button><button data-p="heist">🏦 سرقة البنك</button><button data-p="coup">✊ الانقلاب</button><button data-p="news">📰 الأخبار</button><button data-p="chat">💬 الشات</button>
 </div>
 
 <div class="pane" id="p-mine"></div>
@@ -47,12 +47,14 @@ input,select{border:1px solid #334155;background:#0f172a;color:#fff;border-radiu
 <div class="pane" id="p-heist" hidden></div>
 <div class="pane" id="p-coup" hidden></div>
 <div class="pane" id="p-news" hidden></div>
+<div class="pane" id="p-chat" hidden></div>
 <div id="note" hidden></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <script src="../key.js"></script>
 <script src="../assets/vendor/supabase-2.45.4.js"></script>
 <script type="module" src="cityworld.js?v=V02"></script>
-<script src="cityhall.js?v=V02"></script>
+<script src="cityhall.js?v=V03"></script>
+<script src="citychat.js?v=V01"></script>
 </body>
 </html>

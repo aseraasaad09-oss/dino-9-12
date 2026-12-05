@@ -79,7 +79,7 @@ input:focus,textarea:focus{outline:none;border-color:#22c55e}
  <div class="hero">
   <div>
    <p class="lead" data-en="Write a story in Arabic or English. Answer a few questions: how your hero looks, how they attack, the controls, the world. Then THE TEXT turns your story into a game you can play, update and share." data-ar="اكتب قصة بالعربي أو بالإنجليزي، وجاوب على كام سؤال: شكل البطل، بيضرب إزاي، التحكم، والعالم. وبعدها THE TEXT بيحوّل قصتك للعبة تلعبها وتحدّثها وتنشرها."></p>
-   <div class="cta"><button class="big" id="bNew" type="button" data-en="✨ Make a new game (step by step)" data-ar="✨ اعمل لعبة جديدة (خطوة بخطوة)"></button><button class="big sec" id="bOwn" type="button" data-en="✍️ Write the story myself" data-ar="✍️ هكتب القصة بنفسي"></button><button class="big sec" id="bSample" type="button" data-en="👥 Try the example: Two Pages (2 players)" data-ar="👥 جرّب المثال: صفحتين (لاعبين)"></button><button class="big sec" id="bSample2" type="button" data-en="🦖 Example: The Dino Key (1 player)" data-ar="🦖 مثال: مفتاح الداينو (لاعب واحد)"></button><a class="big sec" href="duo.html" style="text-decoration:none;text-align:center" data-en="🎮 TWO PAGES — the full 2-player game" data-ar="🎮 صفحتين — لعبة اللاعبين الكاملة"></a></div>
+   <div class="cta"><button class="big sec" id="bHero" type="button" data-en="🎨 My hero (draw or colour)" data-ar="🎨 شخصيتي (ارسمها أو لوّنها)"></button><button class="big" id="bNew" type="button" data-en="✨ Make a new game (step by step)" data-ar="✨ اعمل لعبة جديدة (خطوة بخطوة)"></button><button class="big sec" id="bOwn" type="button" data-en="✍️ Write the story myself" data-ar="✍️ هكتب القصة بنفسي"></button><button class="big sec" id="bSample" type="button" data-en="👥 Try the example: Two Pages (2 players)" data-ar="👥 جرّب المثال: صفحتين (لاعبين)"></button><button class="big sec" id="bSample2" type="button" data-en="🦖 Example: The Dino Key (1 player)" data-ar="🦖 مثال: مفتاح الداينو (لاعب واحد)"></button><a class="big sec" href="duo.html" style="text-decoration:none;text-align:center" data-en="🎮 TWO PAGES — the full 2-player game" data-ar="🎮 صفحتين — لعبة اللاعبين الكاملة"></a></div>
   </div>
   <svg viewBox="0 0 320 190" aria-hidden="true"><rect width="320" height="190" fill="#1e1b4b"/>
    <rect x="20" y="24" width="120" height="142" rx="10" fill="#f8fafc"/><g fill="#94a3b8"><rect x="34" y="42" width="90" height="6" rx="3"/><rect x="34" y="58" width="76" height="6" rx="3"/><rect x="34" y="74" width="86" height="6" rx="3"/><rect x="34" y="90" width="60" height="6" rx="3"/></g>
@@ -132,6 +132,7 @@ input:focus,textarea:focus{outline:none;border-color:#22c55e}
 
 <script src="../assets/vendor/supabase-2.45.4.js"></script>
 <script src="../key.js"></script>
+<script src="../assets/js/ds_draw.js?v=V01"></script>
 <script>
 (function () {
   'use strict';
@@ -735,7 +736,7 @@ input:focus,textarea:focus{outline:none;border-color:#22c55e}
     L.stars.forEach(function (s) { cx.save(); cx.translate(s.x, s.y + Math.sin(tt + s.x) * 3); cx.rotate(tt * 0.5); cx.fillStyle = '#facc15'; cx.beginPath(); for (var k = 0; k < 10; k++) { var r = k % 2 ? 6 : 13, a = k * Math.PI / 5; cx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } cx.closePath(); cx.fill(); cx.restore(); });
     L.enemies.forEach(function (e) { if (!e.alive) return; shape(e.boss ? 'triangle' : G.ans.enemy, e.x, e.y, e.r, e.boss ? '#7f1d1d' : '#ef4444', 0); if (e.boss) { cx.fillStyle = '#fff'; cx.font = 'bold 13px system-ui'; cx.textAlign = 'center'; cx.fillText(G.spec.villain + ' ' + '♥'.repeat(e.hp), e.x, e.y - e.r - 10); } });
     G.shots.forEach(function (s) { cx.fillStyle = '#fde047'; cx.beginPath(); cx.arc(s.x, s.y, 6, 0, 7); cx.fill(); });
-    if (!h.hid) { cx.globalAlpha = G.inv > 0 && Math.floor(G.inv * 10) % 2 ? 0.4 : 1; shape(G.ans.shape, h.x, h.y, h.r, G.ans.color, L.plat ? 0 : 0); cx.globalAlpha = 1; }
+    if (!h.hid) { cx.globalAlpha = G.inv > 0 && Math.floor(G.inv * 10) % 2 ? 0.4 : 1; if (window.TTH_IMG && TTH_IMG.complete && TTH_IMG.naturalWidth) { var hs = h.r * 2.9; cx.save(); cx.translate(h.x, h.y); if (h.face < 0) cx.scale(-1, 1); cx.drawImage(TTH_IMG, -hs / 2, -hs * 0.62, hs, hs); cx.restore(); } else shape(G.ans.shape, h.x, h.y, h.r, G.ans.color, L.plat ? 0 : 0); cx.globalAlpha = 1; }
     else { cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.setLineDash([4, 4]); cx.beginPath(); cx.arc(h.x, h.y, h.r + 4, 0, 7); cx.stroke(); cx.setLineDash([]); }
     if (G.swing) { cx.strokeStyle = 'rgba(255,255,255,.8)'; cx.lineWidth = 6; cx.beginPath(); cx.arc(h.x, h.y, 50, h.face > 0 ? -1 : Math.PI - 1, h.face > 0 ? 1 : Math.PI + 1); cx.stroke(); }
     cx.fillStyle = '#fff'; cx.font = 'bold 12px system-ui'; cx.textAlign = 'center'; cx.fillText(G.spec.hero, h.x, h.y - h.r - 8);
@@ -791,7 +792,7 @@ input:focus,textarea:focus{outline:none;border-color:#22c55e}
     var door = new THREE.Group(), dm = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.1, 0.3), M(0x22c55e, { roughness: 0.4 })); dm.position.y = 1.05; door.add(dm);
     var knob = new THREE.Mesh(new THREE.SphereGeometry(0.1), M(0xfde68a, { metalness: 0.8 })); knob.position.set(0.4, 1.0, 0.18); door.add(knob);
     door.position.copy(P(L.exit.x, L.exit.y + (L.plat ? TS * 0.55 : 0))); w.add(door); R.door = dm;
-    R.hero = body3(G.ans.shape, G.ans.color, 0.75); w.add(R.hero);
+    R.hero = window.TTH_IMG && TTH_IMG.naturalWidth ? (function () { var tx = new THREE.CanvasTexture(TTH_IMG); tx.colorSpace = THREE.SRGBColorSpace; var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true })); sp.scale.set(2.2, 2.2, 1); sp.position.y = 0.5; var gg = new THREE.Group(); gg.add(sp); return gg; })() : body3(G.ans.shape, G.ans.color, 0.75); w.add(R.hero);
     if (L.keyAt) { var kg = new THREE.Group(), km = M(0xfacc15, { metalness: 0.7, roughness: 0.25 }); var ring = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 8, 18), km); ring.position.x = -0.3; kg.add(ring); var sh2 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.1), km); sh2.position.x = 0.15; kg.add(sh2); w.add(kg); R.key = kg; } else R.key = null;
     R.shots = []; R.snap = true;
   }
@@ -915,5 +916,44 @@ input:focus,textarea:focus{outline:none;border-color:#22c55e}
 })();
 </script>
 <script src="../assets/js/game_admin.js?v=V64" defer></script>
+<script>
+/* THE TEXT · my hero V01 (9/12): draw your own hero (used in 2D and in 3D) or pick its colours for the 3D body. Saved on this phone (localStorage tt_hero). */
+(function () {
+  var EN = (function () { try { return localStorage.getItem('aser_lang') === 'en'; } catch (e) { return false; } })(), T = function (e, a) { return EN ? e : a; };
+  function get() { try { return JSON.parse(localStorage.getItem('tt_hero') || '{}') || {}; } catch (e) { return {}; } }
+  function put(o) { try { localStorage.setItem('tt_hero', JSON.stringify(o)); } catch (e) { alert(T('No space on this phone for the drawing', 'مفيش مساحة على الجهاز للرسمة')); } load(); }
+  function load() { var h = get(); window.TTH = h; if (h.draw) { var im = new Image(); im.src = h.draw; window.TTH_IMG = im; } else window.TTH_IMG = null; }
+  load();
+  function panel() {
+    var h = get(), bg = document.createElement('div');
+    bg.style.cssText = 'position:fixed;inset:0;z-index:99990;background:rgba(2,6,23,.7);display:flex;align-items:center;justify-content:center;padding:14px';
+    var row = function (k, lab, def) { return '<label style="display:flex;justify-content:space-between;align-items:center;margin:6px 0;font-weight:800">' + lab + '<input type="color" data-c="' + k + '" value="' + (h[k] || def) + '" style="width:54px;height:36px;border:0;background:none"></label>'; };
+    bg.innerHTML = '<div style="background:#0f172a;color:#fff;border-radius:20px;padding:16px;width:min(380px,100%);max-height:92vh;overflow:auto;font-family:Cairo,system-ui" dir="' + (EN ? 'ltr' : 'rtl') + '">' +
+      '<h3 style="margin:0 0 8px">🎨 ' + T('My hero', 'شخصيتي') + '</h3>' +
+      '<div style="text-align:center;background:#1e293b;border-radius:14px;padding:8px;min-height:120px">' + (h.draw ? '<img src="' + h.draw + '" style="max-width:150px;max-height:150px">' : '<div style="opacity:.6;padding:30px 0">' + T('No drawing yet — the 3D body uses the colours below', 'لسه مفيش رسمة — الجسم الـ3D هياخد الألوان اللي تحت') + '</div>') + '</div>' +
+      '<button type="button" data-draw style="width:100%;margin:8px 0;border:0;border-radius:12px;padding:10px;font:800 16px inherit;background:#22c55e;color:#fff">✏️ ' + T('Draw my hero', 'ارسم بطلي') + '</button>' +
+      (h.draw ? '<button type="button" data-clear style="width:100%;margin:0 0 8px;border:0;border-radius:12px;padding:8px;font:800 14px inherit;background:#7f1d1d;color:#fff">🗑️ ' + T('Remove the drawing', 'امسح الرسمة') + '</button>' : '') +
+      '<div style="opacity:.75;font-size:13px;margin:6px 0">' + T('3D body colours (used when there is no drawing):', 'ألوان الجسم الـ3D (لو مفيش رسمة):') + '</div>' +
+      row('skin', T('Skin', 'البشرة'), '#f2c49b') + row('shirt', T('Shirt', 'التيشيرت'), '#2563eb') + row('pants', T('Trousers', 'البنطلون'), '#1e293b') + row('hair', T('Hair', 'الشعر'), '#3b2314') +
+      '<button type="button" data-ok style="width:100%;margin-top:8px;border:0;border-radius:12px;padding:10px;font:800 16px inherit;background:#3b82f6;color:#fff">' + T('Save', 'حفظ') + '</button></div>';
+    document.body.appendChild(bg);
+    bg.onclick = function (e) { if (e.target === bg) bg.remove(); };
+    bg.querySelector('[data-ok]').onclick = function () { bg.querySelectorAll('[data-c]').forEach(function (i) { h[i.getAttribute('data-c')] = i.value; }); put(h); bg.remove(); };
+    var cl = bg.querySelector('[data-clear]'); if (cl) cl.onclick = function () { delete h.draw; put(h); bg.remove(); panel(); };
+    bg.querySelector('[data-draw]').onclick = function () {
+      if (!window.DSDraw) return alert(T('The drawing tool did not load', 'أداة الرسم ما اتحملتش'));
+      bg.remove();
+      DSDraw.open({ w: 512, h: 512, bg: null, title: T('Draw your hero (standing up)', 'ارسم بطلك (واقف على رجليه)'), onDone: function (cv) {
+        var c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(cv, 0, 0, 256, 256);   // small: fits the phone storage, loads fast in the game
+        h.draw = c.toDataURL('image/png'); put(h); panel();
+      }, onCancel: panel });
+    };
+  }
+  function wire() { var b = document.getElementById('bHero'); if (b) { if (!b.textContent) b.textContent = EN ? b.getAttribute('data-en') : b.getAttribute('data-ar'); b.onclick = panel; } }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+  window.TTHero = { open: panel };
+})();
+</script>
+
 </body>
 </html>

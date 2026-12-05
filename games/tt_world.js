@@ -96,7 +96,7 @@ function pickModes(chapters, ans) {
     const own = ans['m_ch' + (i + 1)], last = i === chapters.length - 1;
     let m;
     if (own && own !== 'auto') m = own === 'classic' ? '' : own;
-    else if (ans.play === 'explore') m = 'explore';
+    else if (ans.play !== 'mix' && ans.players !== '2') m = 'explore';   // 9/12: the 3D world is back as the main game; 'different game each chapter' is the choice
     else if (ans.engine !== 'classic' && ans.players !== '2') m = 'dna';   // V08: every chapter is BUILT from its own words (tt_dna.js) — the old fixed games stay one tap away
     if (!m) {
       const sc = Object.keys(MODE_RE).map(k => [k, (p.match(new RegExp(MODE_RE[k].source, 'gi')) || []).length]).filter(x => x[1] > 0 && x[0] !== prev).sort((a, b) => b[1] - a[1]);
@@ -224,7 +224,7 @@ export function interview(story, title, ans) {
   F('modes', 'Games inside', 'ألعاب جوه القصة', a.chapters.length + T(' chapters · ', ' فصل · ') + kinds.map(m => T(MODE_NAMES[m][0], MODE_NAMES[m][1])).join(' / '));
   // optional — every one makes the game closer to what you imagine
   sub.push({ k: 'players', en: 'One player, or two players together (split screen, two worlds)?', ar: 'لاعب واحد، ولا اتنين مع بعض (الشاشة متقسمة، عالمين)؟', o: [opt('1', 'One player', 'لاعب واحد'), opt('2', 'Two players together', 'لاعبين مع بعض')] });
-  sub.push({ k: 'play', en: 'Mix different games in every chapter, or only the 3D world?', ar: 'كل فصل لعبة مختلفة، ولا عالم 3D بس؟', o: [opt('mix', 'Different game each chapter', 'كل فصل لعبة مختلفة'), opt('explore', 'Only the 3D world (classic)', 'عالم 3D بس (القديم)')] });
+  sub.push({ k: 'play', en: 'Mix different games in every chapter, or only the 3D world?', ar: 'كل فصل لعبة مختلفة، ولا عالم 3D بس؟', o: [opt('explore', 'The 3D world (main)', 'عالم 3D (الأساسي)'), opt('mix', 'Different game each chapter', 'كل فصل لعبة مختلفة')] });
   if (!b.slots.friends) sub.push({ k: 'n_friend1', en: 'Give the hero a funny friend (name)', ar: 'البطل محتاج صاحب يضحّك (اسمه)', o: [opt('Bondo', 'Bondo', 'بندق'), opt('Fluffy', 'Fluffy', 'فلفل'), opt('Zizo', 'Zizo', 'زيزو')] });
   b.friends.filter(f => f.guessed).slice(0, 2).forEach((f, k) => sub.push({ k: 'f_trait' + (k + 1), en: 'What is ' + f.name + ' like?', ar: f.name + ' شخصيته عاملة إزاي؟', o: TRAIT_KEYS.slice(0, 6).map(t => opt(t, TRAITS[t].en, TRAITS[t].ar)) }));
   if (!b.item) sub.push({ k: 'n_item', en: 'What does the hero look for?', ar: 'البطل بيدوّر على إيه؟', o: [opt('Treasure', 'Treasure', 'الكنز'), opt('Magic stone', 'Magic stone', 'الحجر السحري'), opt('Lost sandwich', 'The lost sandwich', 'السندوتش الضايع')] });
@@ -483,7 +483,14 @@ export async function playWorld(g, opts) {
 
     // hero
     // V08: if the story's hero is a dino, the player IS a dino (not a person)
-    hero.mesh = (heroDino && makeDinoHero()) || makeChar({ shirt: col, pants: 0x1e293b, hair: 0x3b2314 });
+    const TH = (typeof window !== 'undefined' && window.TTH) || {}, hx = v => v ? parseInt(String(v).slice(1), 16) : undefined;
+    hero.mesh = (!TH.draw && heroDino && makeDinoHero()) || makeChar({ shirt: hx(TH.shirt) ?? col, pants: hx(TH.pants) ?? 0x1e293b, hair: hx(TH.hair) ?? 0x3b2314, skin: hx(TH.skin) ?? 0xf2c49b });
+    // 9/12: your own drawing is your hero — a paper cut-out that always faces the camera, standing on the ground
+    if (TH.draw && window.TTH_IMG && window.TTH_IMG.naturalWidth) {
+      hero.mesh.traverse(o => { if (o.isMesh && !/shadow/i.test(o.name)) o.visible = false; });
+      const tx = new THREE.CanvasTexture(window.TTH_IMG); tx.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, alphaTest: 0.05 })); sp.scale.set(2.3, 2.3, 1); sp.position.y = 1.15; hero.mesh.add(sp); hero.paper = sp;
+    }
     if (ans.attack === 'sword') { const sw = model('sword'); if (sw) { sw.scale.setScalar(0.7); sw.rotation.x = Math.PI / 2; const hand = hero.mesh.getObjectByName('HandR') || hero.mesh; sw.position.set(0, -0.05, 0.25); hand.add(sw); hero.sword = sw; } }
     hero.mesh.scale.multiplyScalar(X.size); bigHead(hero.mesh, 1.25); addLook(); scene.add(hero.mesh); hero.pos.copy(start); hero.pos.y = groundAt(start.x, start.z); hero.vy = 0; hero.inv = 1.5; hero.hidden = false; hero.carry = null; hero.parts = 0;
     view.yaw = Math.atan2(start.x - goal.x, start.z - goal.z);

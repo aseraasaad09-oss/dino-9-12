@@ -4,6 +4,10 @@
 (function () {
   var OK = /^(aseraasaad09-oss\.github\.io|localhost|127\.0\.0\.1|\[::1\])$/i;
   var h = location.hostname;
+  // 9/12: the update sits on the main site from 8 Dec 00:00 Cairo, locked behind a countdown on EVERY page until 9 Dec 00:00
+  if (/\/dinospear\//.test(location.pathname) && Date.now() < Date.parse('2026-12-09T00:00:00+02:00')) {
+    try { var me = document.currentScript, s = document.createElement('script'); s.src = me.src.replace(/guard\.js.*$/, 'lock912.js?v=V02'); document.head.appendChild(s); } catch (e) {}
+  }
   if (location.protocol === 'file:' || OK.test(h)) return;
   if (/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h)) return; // a phone testing on the home Wi-Fi
   var REAL = 'https://aseraasaad09-oss.github.io/dinospear/';

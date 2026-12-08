@@ -4,7 +4,7 @@
   // V08: any link ending in ?update (e.g. from the Framer site) clears the old copy first
   if (/[?&]update\b/.test(location.search)) { location.replace('update.html'); return; }
   var S = {
-    n_home: ['Home', 'الرئيسية'], n_art: ['Article', 'المقال'], n_pchat: ['Public chat', 'الشات العام'], n_wa: ['SpearWay', 'سهم'], n_admin: ['Admin', 'لوحة الأدمن'], close: ['Close', 'اقفل'],
+    n_home: ['Home', 'الرئيسية'], n_social: ['Reels · Live', 'ريلز · لايف'], soc_reels: ['Reels & my profile', 'الريلز وبروفايلي'], soc_live: ['Live', 'لايف'], soc_people: ['People', 'الناس'], n_art: ['Article', 'المقال'], n_pchat: ['Public chat', 'الشات العام'], n_wa: ['SpearWay', 'سهم'], n_admin: ['Admin', 'لوحة الأدمن'], close: ['Close', 'اقفل'],
     pc_rules: ['Be respectful. Bad words are hidden automatically (★★★) in every language; 100+ bad messages in a day = automatic 1-day ban.', 'خليك محترم. الشتايم بتتشفّر لوحدها (★★★) بكل اللغات، واللي يبعت أكتر من 100 رسالة فيها شتايم في يوم بيتبند يوم كامل أوتوماتيك.'],
     pc_ph: ['Write to everyone…', 'اكتب للكل…'], pc_send: ['Send', 'ابعت'], pc_banned: ['You are banned until', 'انت متبند لحد'],
     ad_h: ['Admin panel', 'لوحة الأدمن'], ad_user: ['Player name', 'اسم اللاعب'], ad_arg: ['Value (hours / amount / word / message)', 'القيمة (ساعات / عدد / كلمة / رسالة)'],
@@ -118,7 +118,7 @@
   } else show(null);
 
   // ---------- views (one screen at a time) ----------
-  var VIEWS = ['home', 'town3d', 'app', 'wa', 'pchat', 'demo', 'ideas', 'helper', 'admin'];
+  var VIEWS = ['home', 'town3d', 'app', 'wa', 'pchat', 'demo', 'ideas', 'helper', 'admin', 'social'];
   function setHH() { document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px'); }
   addEventListener('resize', setHH);
   function route() {
@@ -157,6 +157,8 @@
     document.querySelectorAll('.lang button').forEach(function (b) { b.addEventListener('click', function () { setTimeout(navLabel, 60); }); });
   })();
   addEventListener('hashchange', route);
+  // 9/12: the social zone (main button in the top bar): reels + profile / live / people share one frame
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-soc]'); if (!b) return; var f = document.getElementById('socFrame'); if (!f) return; f.setAttribute('data-src', b.dataset.soc); f.setAttribute('src', b.dataset.soc); document.querySelectorAll('[data-soc]').forEach(function (x) { x.classList.toggle('ghost', x !== b); }); });
   // V04: inner pages grow to their full height, so you scroll the page only
   var FIT_CSS = 'html,body{height:auto!important;min-height:0!important;overflow:visible!important}';
   function fitFrames() {

@@ -21,7 +21,7 @@ h1{font-size:clamp(26px,6vw,44px);margin:0 0 4px;background:linear-gradient(90de
 button.b{border:0;border-radius:14px;padding:12px 18px;font:800 16px inherit;color:#0b1020;background:#fde047;cursor:pointer}
 button.b.s{background:#1e293b;color:#fff}
 .keys{font-size:12px;opacity:.65;margin-top:10px;line-height:1.7}
-#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:center;gap:10px;z-index:10;pointer-events:none;font-weight:800;font-size:14px}
+#hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));right:0;display:flex;direction:ltr;justify-content:flex-start;gap:8px;z-index:10;pointer-events:none;font-weight:800;font-size:14px}
 #hud span{background:rgba(15,23,42,.72);border-radius:999px;padding:5px 12px}
 #x{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:15;width:38px;height:38px;border-radius:50%;border:0;background:rgba(15,23,42,.8);color:#fff;font:900 16px system-ui;cursor:pointer}
 #joy{position:fixed;left:calc(22px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);z-index:12}
@@ -29,7 +29,7 @@ button.b.s{background:#1e293b;color:#fff}
 .tb{position:fixed;z-index:12;border:0;border-radius:50%;width:78px;height:78px;font:900 26px system-ui;color:#fff}
 #bAct{right:calc(22px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));background:rgba(234,179,8,.85)}
 #bSw{right:calc(112px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:62px;height:62px;font-size:22px;background:rgba(124,58,237,.85)}
-@media (hover:hover) and (pointer:fine){#joy,.tb{display:none}}
+#joy,.tb{display:none}body.touch #joy,body.touch .tb{display:block}
 </style>
 </head>
 <body>
@@ -44,6 +44,7 @@ button.b.s{background:#1e293b;color:#fff}
   var EN = false; try { EN = localStorage.getItem('aser_lang') === 'en'; } catch (e) {}
   var T = function (a, e) { return EN ? e : a; };
   if (EN) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }
+  if (navigator.maxTouchPoints > 0 || 'ontouchstart' in window || matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
   var W = 960, H = 540, cv = document.getElementById('cv'), g = cv.getContext('2d'), sc = 1, ox = 0, oy = 0;
   function fit() { var dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; sc = Math.min(cv.width / W, cv.height / H); ox = (cv.width - W * sc) / 2; oy = (cv.height - H * sc) / 2; }
   addEventListener('resize', fit); fit();

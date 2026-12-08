@@ -1,7 +1,7 @@
 // DINOSPEAR ARCADE V01 — one small engine for the 10 new games (canvas 960×540, side view, phone + keyboard, AR/EN)
 // game({ id, title:[en,ar], help:[en,ar], sky:[top,bottom], pads:'lr'|'none', btns:[{k,label:[en,ar],col}], init(G), update(G,dt), draw(G,cx) })
 // V03: move phone controls (touch_layout.js) + change any keyboard key, ⚙ / F2 on computers (ds_keys.js)
-try { if (!window.DS_TL) { const tl = document.createElement('script'); tl.src = new URL('../../assets/js/touch_layout.js?v=V65', import.meta.url).href; document.head.appendChild(tl); } } catch (e) {}
+try { if (!window.DS_TL) { const tl = document.createElement('script'); tl.src = new URL('../../assets/js/touch_layout.js?v=V66', import.meta.url).href; document.head.appendChild(tl); } } catch (e) {}
 try { if (!window.DS_KEYS) { window.DS_KEYS_SRC = [import.meta.url]; const dk = document.createElement('script'); dk.src = new URL('../../assets/js/ds_keys.js?v=V64', import.meta.url).href; document.head.appendChild(dk); } } catch (e) {}
 try { if (!window.DSChar) { const dc = document.createElement('script'); dc.src = new URL('../../assets/js/ds_char2d.js?v=V02', import.meta.url).href; document.head.appendChild(dc); } } catch (e) {}
 let lang = 'ar'; try { lang = localStorage.getItem('aser_lang') || 'ar'; } catch (e) {} if (lang !== 'en') lang = 'ar';

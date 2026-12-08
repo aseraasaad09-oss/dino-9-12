@@ -33,7 +33,8 @@
   // V65: BIG CONTROLS — one switch (⚙ → "حجم التحكمات") makes every phone button bigger in every game, without opening the editor
   var GROUPS = '.acts,.pad,.pad2,.pads,#padR', bigOn = [];
   function bigVal() { var v = 0; try { v = parseFloat(localStorage.getItem('ds_big')); } catch (e) {} if (!(v >= 1 && v <= 1.6)) v = ('ontouchstart' in window || navigator.maxTouchPoints > 0) ? 1.2 : 1; return v; }
-  function corner(el) { var r = el.getBoundingClientRect(), s = parseFloat(el.style.scale) || 1, cx = r.left + r.width / 2, cy = r.top + r.height / 2; if (r.width / s > vw() * 0.62) return (cy < vh() / 2 ? 'top' : 'bottom') + ' center'; return (cx < vw() / 2 ? 'left' : 'right') + ' ' + (cy < vh() / 2 ? 'top' : 'bottom'); }
+  // V66: every control grows away from its nearest screen corner (one shared point per corner), so neighbours keep their gaps instead of overlapping
+  function corner(el) { var r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, wide = r.width > vw() * 0.62; return Math.round(wide ? r.width / 2 : cx < vw() / 2 ? -r.left : vw() - r.left) + 'px ' + Math.round(cy < vh() / 2 ? -r.top : vh() - r.top) + 'px'; }
   function bigApply() {
     var b = bigVal(), custom = false, k; for (k in data) { custom = true; break; }
     if (custom || editing || b === 1) { bigOn.forEach(function (el) { el.style.scale = ''; el.style.transformOrigin = ''; delete el.dataset.tlBig; }); bigOn = []; return; }
@@ -132,6 +133,6 @@
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
-  addEventListener('resize', apply);
+  addEventListener('resize', function () { bigOn.forEach(function (el) { el.style.scale = ''; el.style.transformOrigin = ''; delete el.dataset.tlBig; }); bigOn = []; apply(); bigApply(); });
   window.DS_TL = { open: open, close: close, apply: apply, big: function () { apply(); bigApply(); } };
 })();

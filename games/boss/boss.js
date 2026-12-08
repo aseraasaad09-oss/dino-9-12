@@ -114,7 +114,8 @@
   $('dash').addEventListener('pointerdown', function (e) { e.preventDefault(); doDash(); });
   function doDash() { if (!playing || !me.a || me.dcd > 0) return; me.dash = 0.22; me.dcd = 1.1; me.inv = Math.max(me.inv, 0.3); tone(300, 0.12, 0.03, 'sawtooth'); }
 
-  function hurt(v) { if (me.inv > 0 || !me.a || over) return; me.hp -= v; me.inv = 0.6; buzz(40); tone(110, 0.2, 0.06); pops.push({ x: me.x, y: me.y - 30, t: tNow, s: '-' + v, c: '#f87171' }); if (me.hp <= 0) { me.hp = 0; me.a = false; msg(T('وقعت! استنى صاحبك يقوّمك', 'You are down! Wait for a friend'), 2); } }
+  function hurt(v) { if (me.inv > 0 || !me.a || over) return; me.hp -= v; me.inv = 0.6; buzz(40); tone(110, 0.2, 0.06); pops.push({ x: me.x, y: me.y - 30, t: tNow, s: '-' + v, c: '#f87171' }); if (me.hp <= 0 && !me.again && !Object.keys(others).length) { me.again = 1; me.hp = 40; me.inv = 2.5; msg(T('فرصة أخيرة! 💚', 'Last chance! 💚'), 1.6); tone(660, 0.3, 0.05, 'sine'); }   // alone there is no friend to get you up: one second chance
+    else if (me.hp <= 0) { me.hp = 0; me.a = false; msg(T('وقعت! استنى صاحبك يقوّمك', 'You are down! Wait for a friend'), 2); } }
 
   function step(dt) {
     tNow += dt;
@@ -169,7 +170,8 @@
     $('team').innerHTML = ''; L.forEach(function (p) { var s = document.createElement('span'); s.style.borderBottom = '3px solid ' + p.c; s.textContent = (p.a ? '❤️ ' + Math.max(0, p.hp | 0) : '💤') + ' ' + p.n; $('team').appendChild(s); });
   }
   var msgT = 0; function msg(s, sec) { $('msg').textContent = s; clearTimeout(msgT); msgT = setTimeout(function () { $('msg').textContent = ''; }, (sec || 1.5) * 1000); }
-  function phaseFx(ph) { msg(ph === 2 ? T('البوس اتعصّب! 😠', 'The boss is angry! 😠') : T('آخر مرحلة! 🔥', 'Last phase! 🔥'), 1.6); buzz(120); tone(90, 0.6, 0.07, 'sawtooth'); }
+  function phaseFx(ph) { if (me && me.a) { me.hp = Math.min(100, me.hp + 30); pops.push({ x: me.x, y: me.y - 30, t: tNow, s: '+30', c: '#4ade80' }); }   // hard but possible: a breath at every new phase
+    msg(ph === 2 ? T('البوس اتعصّب! 😠', 'The boss is angry! 😠') : T('آخر مرحلة! 🔥', 'Last phase! 🔥'), 1.6); buzz(120); tone(90, 0.6, 0.07, 'sawtooth'); }
 
   // ---------- drawing ----------
   function draw() {

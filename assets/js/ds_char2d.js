@@ -26,12 +26,16 @@
       { n: ['الأصلي', 'Classic'], a: '#fbbf24', b: '#fef3c7', c: '#b45309' }, { n: ['أبيض', 'White'], a: '#f1f5f9', b: '#ffffff', c: '#cbd5e1' },
       { n: ['أسود', 'Black'], a: '#374151', b: '#6b7280', c: '#111827' }, { n: ['نار', 'Fire'], a: '#f97316', b: '#fde68a', c: '#dc2626' },
       { n: ['ملك الغابة', 'Jungle king'], a: '#eab308', b: '#fef9c3', c: '#7c2d12', x: 'crown' }, { n: ['مجرّة', 'Galaxy'], a: '#6366f1', b: '#c7d2fe', c: '#ec4899', x: 'shades' }] },
-    { k: 'mine', ic: '✏️', n: ['رسمتي', 'My drawing'] }];
+    { k: 'mine', ic: '✏️', n: ['رسمتي', 'My drawing'] },
+    { k: 'pixel', ic: '🟦', n: ['بكسلات متحركة', 'Pixel animation'] }];
   function kind(k) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i].k === k) return KINDS[i]; return KINDS[0]; }
   function get() { var o = {}; try { o = JSON.parse(localStorage.getItem('ds_char2d') || '{}') || {}; } catch (e) {} if (!o.k) o.k = 'game'; if (!o.s) o.s = {}; return o; }
   var ST = get(), IMG = null;
   function loadImg() { IMG = null; try { var d = localStorage.getItem('ds_char2d_img'); if (d) { IMG = new Image(); IMG.src = d; } } catch (e) {} }
   loadImg();
+  function needAnim(cb) { if (window.DSAnim) return cb && cb(); var me = document.querySelector('script[src*="ds_char2d.js"]'), s = document.createElement('script'); s.src = (me ? me.src.replace(/ds_char2d\.js.*$/, '') : '../assets/js/') + 'ds_anim.js?v=V01'; s.onload = function () { cb && cb(); }; document.head.appendChild(s); }
+  try { if (localStorage.getItem('ds_px_anim')) needAnim(); } catch (e) {}
+  function pxOk() { return !!(window.DSAnim && DSAnim.has()); }
   function put() { try { localStorage.setItem('ds_char2d', JSON.stringify(ST)); } catch (e) {} }
   function skinOf(K) { return K.skins[Math.min(K.skins.length - 1, ST.s[K.k] || 0)]; }
 
@@ -112,6 +116,10 @@
       var hs = h * 1.12, bob = air ? 0 : Math.abs(Math.sin(w)) * h * 0.03;
       cx.save(); cx.translate(x, y - bob); cx.scale(face, 1); if (!air && w) cx.rotate(Math.sin(w) * 0.05); cx.drawImage(IMG, -hs / 2, -hs * 0.97, hs, hs); cx.restore(); return true;
     }
+    if (k === 'pixel') {   // your own frames: jump in the air, walk when moving, idle when standing (o.anim picks any other move)
+      if (!pxOk()) return false; var fr = DSAnim.frame(o.anim || (air ? 'jump' : w ? 'walk' : 'idle')); if (!fr) return false;
+      var ps = h * 1.12, sm = cx.imageSmoothingEnabled; cx.save(); cx.translate(x, y); cx.scale(face, 1); cx.imageSmoothingEnabled = false; cx.drawImage(fr, -ps / 2, -ps, ps, ps); cx.restore(); cx.imageSmoothingEnabled = sm; return true;
+    }
     var K = kind(k); if (!ART[k]) return false;
     var S = o.skin != null ? K.skins[o.skin] : skinOf(K), sc = h / 100;
     cx.save(); cx.translate(x, y); cx.scale(sc * face, sc);
@@ -142,19 +150,21 @@
         onDone: function (cv) { try { localStorage.setItem('ds_char2d_img', cv.toDataURL('image/png')); } catch (e) { alert(T('مفيش مساحة على الجهاز للرسمة', 'No space on this phone for the drawing')); return; } loadImg(); ST.k = 'mine'; put(); if (box) paint(); fire(); } });
     });
   }
+  function editAnim() { needAnim(function () { DSAnim.open({ onDone: function () { ST.k = 'pixel'; put(); if (box) paint(); fire(); } }); }); }
   function fire() { try { window.dispatchEvent(new CustomEvent('ds-char', { detail: ST })); } catch (e) {} }
   function paint() {
     var K = kind(ST.k);
     box.querySelector('.grid').innerHTML = KINDS.map(function (q) { return '<button type="button" class="it' + (q.k === ST.k ? ' on' : '') + '" data-k="' + q.k + '"><canvas width="160" height="160" data-k="' + q.k + '"></canvas>' + q.ic + ' ' + T(q.n[0], q.n[1]) + '</button>'; }).join('');
     box.querySelector('.sk').innerHTML = K.skins ? K.skins.map(function (s, i) { return '<button type="button" data-s="' + i + '" class="' + ((ST.s[K.k] || 0) === i ? 'on' : '') + '"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + s.a + ';border:2px solid ' + s.c + ';vertical-align:-1px"></span> ' + T(s.n[0], s.n[1]) + '</button>'; }).join('')
-      : ST.k === 'mine' ? '<button type="button" data-draw="1">✏️ ' + (IMG ? T('عدّل الرسمة', 'Edit the drawing') : T('ارسم دلوقتي', 'Draw now')) + '</button>' : '';
+      : ST.k === 'mine' ? '<button type="button" data-draw="1">✏️ ' + (IMG ? T('عدّل الرسمة', 'Edit the drawing') : T('ارسم دلوقتي', 'Draw now')) + '</button>'
+      : ST.k === 'pixel' ? '<button type="button" data-anim="1">🎞 ' + (pxOk() ? T('عدّل الأنيميشن', 'Edit the animation') : T('اعمل الأنيميشن', 'Make the animation')) + '</button>' : '';
   }
   function tick() {
     if (!box) return; raf = requestAnimationFrame(tick); var w = performance.now() / 110;
     box.querySelectorAll('canvas[data-k]').forEach(function (cv) {
       var c = cv.getContext('2d'), k = cv.dataset.k; c.clearRect(0, 0, 160, 160);
       if (k === 'game') { c.font = '70px system-ui'; c.textAlign = 'center'; c.fillText('🎮', 80, 105); return; }
-      if (!draw(c, 80, 140, k === 'badger' ? 150 : 118, { kind: k, walk: w, face: 1 })) { c.font = '64px system-ui'; c.textAlign = 'center'; c.fillText('✏️', 80, 100); }
+      if (!draw(c, 80, 140, k === 'badger' ? 150 : 118, { kind: k, walk: w, face: 1 })) { c.font = '64px system-ui'; c.textAlign = 'center'; c.fillText(k === 'pixel' ? '🟦' : '✏️', 80, 100); }
     });
   }
   function open() {
@@ -163,14 +173,15 @@
     box.innerHTML = '<div class="card"><h3>🎭 ' + T('شخصيتي في الألعاب 2D', 'My hero in the 2D games') + '</h3><p>' + T('اختار شخصية جاهزة وسكن ليها، أو ارسم شخصيتك بإيدك. بتتحفظ وبتظهر في كل لعبة 2D.', 'Pick a ready hero and a skin, or draw your own. It is saved and shows in every 2D game.') + '</p><div class="grid"></div><div class="sk"></div><div class="row"><button type="button" class="ok" data-x="1">✅ ' + T('تمام', 'Done') + '</button></div></div>';
     document.body.appendChild(box); paint(); tick();
     box.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-k],[data-s],[data-draw],[data-x]'); if (e.target === box || (t && t.dataset.x)) return close();
+      var t = e.target.closest('[data-k],[data-s],[data-draw],[data-anim],[data-x]'); if (e.target === box || (t && t.dataset.x)) return close();
       if (!t) return;
       if (t.dataset.draw) return drawMine();
+      if (t.dataset.anim) return editAnim();
       if (t.dataset.s != null) { ST.s[ST.k] = +t.dataset.s; put(); paint(); fire(); return; }
-      if (t.dataset.k) { if (t.dataset.k === 'mine' && !IMG) { ST.k = 'mine'; paint(); return drawMine(); } ST.k = t.dataset.k; put(); paint(); fire(); }
+      if (t.dataset.k) { if (t.dataset.k === 'pixel' && !pxOk()) { ST.k = 'pixel'; paint(); return editAnim(); } if (t.dataset.k === 'mine' && !IMG) { ST.k = 'mine'; paint(); return drawMine(); } ST.k = t.dataset.k; put(); paint(); fire(); }
     });
   }
-  function close() { if (!box) return; cancelAnimationFrame(raf); box.remove(); box = null; if (ST.k === 'mine' && !IMG) { ST.k = 'game'; put(); } }
+  function close() { if (!box) return; cancelAnimationFrame(raf); box.remove(); box = null; if ((ST.k === 'mine' && !IMG) || (ST.k === 'pixel' && !pxOk())) { ST.k = 'game'; put(); } }
 
   // ---------- a way in from every game: a 🎭 button in the game bar, or a small corner button ----------
   function hook() {
@@ -184,5 +195,5 @@
     f(); setInterval(f, 1200);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hook); else hook();
-  window.DSChar = { draw: draw, open: open, close: close, kinds: KINDS, state: function () { return ST; }, active: function () { return ST.k !== 'game' && (ST.k !== 'mine' || !!(IMG && IMG.naturalWidth)); } };
+  window.DSChar = { draw: draw, open: open, close: close, kinds: KINDS, state: function () { return ST; }, active: function () { return ST.k !== 'game' && (ST.k !== 'mine' || !!(IMG && IMG.naturalWidth)) && (ST.k !== 'pixel' || pxOk()); } };
 })();

@@ -132,7 +132,7 @@ input:focus,textarea:focus{outline:none;border-color:#22c55e}
 
 <script src="../assets/vendor/supabase-2.45.4.js"></script>
 <script src="../key.js"></script>
-<script src="../assets/js/ds_draw.js?v=V02"></script>
+<script src="../assets/js/ds_draw.js?v=V02"></script><script src="../assets/js/ds_char2d.js?v=V01" defer></script>
 <script>
 (function () {
   'use strict';
@@ -736,7 +736,7 @@ input:focus,textarea:focus{outline:none;border-color:#22c55e}
     L.stars.forEach(function (s) { cx.save(); cx.translate(s.x, s.y + Math.sin(tt + s.x) * 3); cx.rotate(tt * 0.5); cx.fillStyle = '#facc15'; cx.beginPath(); for (var k = 0; k < 10; k++) { var r = k % 2 ? 6 : 13, a = k * Math.PI / 5; cx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } cx.closePath(); cx.fill(); cx.restore(); });
     L.enemies.forEach(function (e) { if (!e.alive) return; shape(e.boss ? 'triangle' : G.ans.enemy, e.x, e.y, e.r, e.boss ? '#7f1d1d' : '#ef4444', 0); if (e.boss) { cx.fillStyle = '#fff'; cx.font = 'bold 13px system-ui'; cx.textAlign = 'center'; cx.fillText(G.spec.villain + ' ' + '♥'.repeat(e.hp), e.x, e.y - e.r - 10); } });
     G.shots.forEach(function (s) { cx.fillStyle = '#fde047'; cx.beginPath(); cx.arc(s.x, s.y, 6, 0, 7); cx.fill(); });
-    if (!h.hid) { cx.globalAlpha = G.inv > 0 && Math.floor(G.inv * 10) % 2 ? 0.4 : 1; if (window.TTH_IMG && TTH_IMG.complete && TTH_IMG.naturalWidth) { var hs = h.r * 2.9; cx.save(); cx.translate(h.x, h.y); if (h.face < 0) cx.scale(-1, 1); cx.drawImage(TTH_IMG, -hs / 2, -hs * 0.62, hs, hs); cx.restore(); } else shape(G.ans.shape, h.x, h.y, h.r, G.ans.color, L.plat ? 0 : 0); cx.globalAlpha = 1; }
+    if (!h.hid) { cx.globalAlpha = G.inv > 0 && Math.floor(G.inv * 10) % 2 ? 0.4 : 1; if (window.TTH_IMG && TTH_IMG.complete && TTH_IMG.naturalWidth) { var hs = h.r * 2.9; cx.save(); cx.translate(h.x, h.y); if (h.face < 0) cx.scale(-1, 1); cx.drawImage(TTH_IMG, -hs / 2, -hs * 0.62, hs, hs); cx.restore(); } else if (window.DSChar && DSChar.draw(cx, h.x, h.y + h.r, h.r * 2.7, { face: h.face, walk: (h.vx || h.vy) ? performance.now() / 80 : 0 })) { /* the hero picked in 🎭 */ } else shape(G.ans.shape, h.x, h.y, h.r, G.ans.color, L.plat ? 0 : 0); cx.globalAlpha = 1; }
     else { cx.strokeStyle = 'rgba(255,255,255,.5)'; cx.setLineDash([4, 4]); cx.beginPath(); cx.arc(h.x, h.y, h.r + 4, 0, 7); cx.stroke(); cx.setLineDash([]); }
     if (G.swing) { cx.strokeStyle = 'rgba(255,255,255,.8)'; cx.lineWidth = 6; cx.beginPath(); cx.arc(h.x, h.y, 50, h.face > 0 ? -1 : Math.PI - 1, h.face > 0 ? 1 : Math.PI + 1); cx.stroke(); }
     cx.fillStyle = '#fff'; cx.font = 'bold 12px system-ui'; cx.textAlign = 'center'; cx.fillText(G.spec.hero, h.x, h.y - h.r - 8);

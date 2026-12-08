@@ -74,10 +74,21 @@ export function buildHero3D(THREE, views, opts) {
   const sh = new THREE.Mesh(new THREE.CircleGeometry(0.45, 20), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.25, depthWrite: false })); sh.name = 'shadow'; sh.rotation.x = -Math.PI / 2; sh.position.y = 0.02; g.add(sh);
   const head = new THREE.Group(); head.name = 'Head'; head.position.y = H * 0.92; g.add(head);   // hats sit here
   const L = pieces[1], R = pieces[2]; let t = 0, lastY = null, land = 0, wasAir = false;
+  // your own animation (assets/js/ds_anim3d.js): frames for standing, walking and jumping
+  let CA = null, ct = 0; try { CA = JSON.parse(localStorage.getItem('ds_hero3d_anim') || 'null'); } catch (e) {}
+  const DEG = Math.PI / 180, headY = head.position.y;
+  const custom = (dt, speed, air) => {
+    const A = CA && CA[air ? 'jump' : speed > 0.1 ? 'walk' : 'idle']; if (!A || !A.f || !A.f.length) return false;
+    ct += dt; const f = A.f[Math.floor(ct * (A.fps || 8)) % A.f.length], up = (f.hop || 0) / 100 * H * 0.45;
+    if (L) { L.rotation.x = -(f.l || 0) * DEG; L.position.y = hipY + up; } if (R) { R.rotation.x = -(f.r || 0) * DEG; R.position.y = hipY + up; }
+    body.position.y = up; head.position.y = headY + up; body.scale.y = (f.sq || 100) / 100;
+    body.rotation.set((f.lean || 0) * DEG, (f.turn || 0) * DEG, (f.tilt || 0) * DEG); return true;
+  };
   g.userData.anim = (dt, speed) => {
     t += dt * (3 + speed * 2.5);
     const y = g.position.y, vy = lastY == null || dt <= 0 ? 0 : (y - lastY) / dt; lastY = y;
     const air = Math.abs(vy) > 1.2; if (wasAir && !air) land = 0.18; wasAir = air; land = Math.max(0, land - dt);
+    if (custom(dt, speed, air)) return;
     let a = Math.sin(t) * Math.min(1, speed) * 0.6, sy = 1 + Math.abs(Math.sin(t)) * 0.03 * Math.min(1, speed);
     if (air && vy > 0) { a = 0; sy = 1.08; if (L) L.rotation.x = -0.7; if (R) R.rotation.x = -0.5; }       // going up: knees up
     else if (air) { a = 0; sy = 1.02; if (L) L.rotation.x = 0.25; if (R) R.rotation.x = 0.35; }          // falling: legs reach down

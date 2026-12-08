@@ -3,7 +3,7 @@
 // The story decides the places, the things in the world, the enemies, the friends and the quests of every chapter;
 // the choices decide the map shape, time of day, weather, enemies, attack, difficulty and controls.
 import { makeMonster } from './tt_monsters.js?v=V01';
-import { buildHero3D } from './tt_hero3d.js?v=V01';
+import { buildHero3D } from './tt_hero3d.js?v=V02';
 import { THREE, preload, model, hasModel, makeChar, beep as beep0, T, store, view, cycleView, camDir, IS_PHONE, autoQuality } from './engine.js';
 let SND = 1; const beep = (f, d, t, v) => { if (SND > 0) beep0(f, d, t, (v || 0.05) * SND); };
 const COLORS = { red: '#ef4444', 'أحمر': '#ef4444', 'احمر': '#ef4444', blue: '#3b82f6', 'أزرق': '#3b82f6', 'ازرق': '#3b82f6', green: '#22c55e', 'أخضر': '#22c55e', 'اخضر': '#22c55e', yellow: '#facc15', 'أصفر': '#facc15', 'اصفر': '#facc15', black: '#111827', 'أسود': '#111827', 'اسود': '#111827', white: '#f8fafc', 'أبيض': '#f8fafc', 'ابيض': '#f8fafc', purple: '#a855f7', 'بنفسجي': '#a855f7', 'موف': '#a855f7', orange: '#f97316', 'برتقالي': '#f97316', pink: '#ec4899', 'بمبي': '#ec4899', 'وردي': '#ec4899', gold: '#eab308', 'دهبي': '#eab308', 'ذهبي': '#eab308', grey: '#9ca3af', gray: '#9ca3af', 'رمادي': '#9ca3af', brown: '#92400e', 'بني': '#92400e' };

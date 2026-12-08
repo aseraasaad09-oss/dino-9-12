@@ -149,7 +149,7 @@
       Object.keys(A).forEach(function (k) { A[k].f = A[k].f.map(function (b) { s.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(b), N, N), 0, 0); tx.clearRect(0, 0, n2, n2); tx.drawImage(s, 0, 0, n2, n2); return tx.getImageData(0, 0, n2, n2).data; }); });
       N = n2; sel = clip = paste = null; undo = []; sizeAll(); all();
     });
-    var raf = 0; (function tick(now) { raf = requestAnimationFrame(tick); var L = A[cur].f, i = play ? Math.floor(now / 1000 * A[cur].fps) % L.length : fi; putTo(pg, L[i]); if (play) { putTo(g, L[i]); } })(performance.now());
+    var raf = 0; (function tick(now) { raf = requestAnimationFrame(tick); var L = A[cur].f, i = Math.min(L.length - 1, play ? Math.floor(Math.max(0, now) / 1000 * A[cur].fps) % L.length : fi); putTo(pg, L[i]); if (play) { putTo(g, L[i]); } })(performance.now());
     function save(done) {
       var out = { n: N, anims: {} }, c = document.createElement('canvas'); c.width = c.height = N; var x = c.getContext('2d');
       Object.keys(A).forEach(function (k) { var used = A[k].f.some(function (b) { for (var i = 3; i < b.length; i += 4) if (b[i]) return true; return false; }); if (!used) return; out.anims[k] = { fps: A[k].fps, f: A[k].f.map(function (b) { x.putImageData(new ImageData(new Uint8ClampedArray(b), N, N), 0, 0); return c.toDataURL('image/png'); }) }; });

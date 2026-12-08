@@ -341,6 +341,37 @@ function stepCrates(dt, m) {
   }
 }
 
+// ---------- the weapons room ("أوضة السلاح") ----------
+const ARM = { x: 48, z: 66, w: 11, d: 8 };   // on the grass block, open side faces the street (+z) so the camera stays outside
+let armG = null, armIn = false; const armWalls = [];
+function buildArmory() {
+  const g = new THREE.Group(), W2 = ARM.w / 2, D2 = ARM.d / 2; g.position.set(ARM.x, .26, ARM.z);
+  g.add(box(ARM.w, .12, ARM.d, '#2a2f3a', 0, .06, 0));
+  g.add(box(ARM.w, 4.2, .4, '#4b5563', 0, 2.1, -D2)); g.add(box(.4, 4.2, ARM.d, '#4b5563', -W2, 2.1, 0)); g.add(box(.4, 4.2, ARM.d, '#4b5563', W2, 2.1, 0));
+  g.add(box(ARM.w + .8, .3, ARM.d + .8, '#1f2937', 0, 4.35, 0)); g.add(box(ARM.w + .8, .55, .3, '#ffd040', 0, 3.95, D2 + .3));
+  for (let i = 0; i < 6; i++) g.add(box(.5, .56, .32, '#111', -W2 + 1 + i * 2, 3.95, D2 + .31));
+  g.add(box(ARM.w - 1, .12, .5, '#8b5a2b', 0, 1.05, -D2 + .45)); g.add(box(ARM.w - 1, .12, .5, '#8b5a2b', 0, 2.15, -D2 + .45)); g.add(box(ARM.w - 1, .12, .5, '#8b5a2b', 0, 3.2, -D2 + .45));
+  const show = W.filter(w => w.id !== 'fist' && w.id !== 'dual');
+  show.forEach((w, i) => { const m = model(w); m.scale.setScalar(1.25); m.rotation.y = Math.PI / 2; m.position.set(-W2 + 1.1 + (i % 8) * 1.25, 1.3 + Math.floor(i / 8) * 1.08, -D2 + .5); g.add(m); });
+  g.add(box(1.3, 1, 1.3, '#5b3a1e', -W2 + 1.2, .6, D2 - 1.2)); g.add(box(1.3, 1, 1.3, '#5b3a1e', -W2 + 1.2, 1.6, D2 - 1.2)); g.add(box(1.5, .8, 1, '#3f5a2a', W2 - 1.3, .5, D2 - 1.1)); g.add(box(1.2, .6, .8, '#3f5a2a', W2 - 1.3, 1.2, D2 - 1.1));
+  const nk = cyl(.45, 2.4, '#e9e9e9', 0); nk.rotation.x = 0; nk.position.set(W2 - 1.3, 1.4, -D2 + 1.6); g.add(nk); g.add(box(.95, .5, .95, '#ffd000', W2 - 1.3, 1.4, -D2 + 1.6));
+  const l = new THREE.PointLight('#ffd9a0', 45, 16); l.position.set(0, 3.6, 0); g.add(l);
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128; const x = cv.getContext('2d');
+  x.fillStyle = '#b91c1c'; x.beginPath(); x.roundRect(4, 4, 504, 120, 26); x.fill(); x.lineWidth = 8; x.strokeStyle = '#fff'; x.stroke();
+  x.font = '900 58px system-ui,sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText('🔫 ' + L('أوضة السلاح', 'WEAPONS ROOM'), 256, 86);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); sp.scale.set(9, 2.25, 1); sp.position.set(0, 6, D2); g.add(sp);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  armWalls.length = 0; armWalls.push([ARM.x - W2, ARM.x + W2, ARM.z - D2 - .2, ARM.z - D2 + .7], [ARM.x - W2 - .2, ARM.x - W2 + .2, ARM.z - D2, ARM.z + D2], [ARM.x + W2 - .2, ARM.x + W2 + .2, ARM.z - D2, ARM.z + D2]);
+  armG = g;
+}
+function stepArmory(m, sc) {
+  if (!armG) buildArmory(); if (armG.parent !== sc) sc.add(armG);
+  const p = m.position, r = .5;
+  for (const w of armWalls) { if (p.x > w[0] - r && p.x < w[1] + r && p.z > w[2] - r && p.z < w[3] + r) { const a = p.x - (w[0] - r), b = (w[1] + r) - p.x, c = p.z - (w[2] - r), d = (w[3] + r) - p.z, mn = Math.min(a, b, c, d); if (mn === a) p.x = w[0] - r; else if (mn === b) p.x = w[1] + r; else if (mn === c) p.z = w[2] - r; else p.z = w[3] + r; } }
+  const inside = Math.abs(p.x - ARM.x) < ARM.w / 2 - .5 && Math.abs(p.z - ARM.z) < ARM.d / 2 - .2;
+  if (inside && !armIn && T3().on()) { armIn = true; arsenal(); } else if (!inside) armIn = false;
+}
+
 // ---------- network ----------
 let ch = null, joined = false, lastSend = 0, lastP = '', lastAv = 0;
 function connect() {
@@ -404,7 +435,7 @@ function equip(w) {
   $('fireBtn').hidden = !cur; hud();
 }
 function arsenal() {
-  TA.panel('🔫 ' + L('الترسانة', 'Arsenal'), el => {
+  TA.panel('🔫 ' + L('أوضة السلاح', 'Weapons room'), el => {
     const p = document.createElement('p'); p.className = 'lead';
     p.textContent = L('اختار سلاح. اضرب بـ F أو زرار 🔥، وبدّل بـ Q. أي ضربة بتوصل للاعب التاني وكل اللي في المدينة بيشوفوها.', 'Pick a weapon. Fire with F or the 🔥 button, switch with Q. Every hit reaches the other player and everyone in town sees it.');
     el.appendChild(p);
@@ -419,7 +450,7 @@ function arsenal() {
     const h3 = document.createElement('h4'); h3.style.margin = '14px 0 6px'; h3.textContent = '📣 ' + L('أوامر للي معاك', 'Commands for your team'); el.appendChild(h3);
     const g3 = document.createElement('div'); g3.style.cssText = g.style.cssText;
     CMDS.forEach((c, i) => g3.appendChild(mk(c[0] + ' ' + (AR ? c[1] : c[2]), () => order('cmd', i)))); el.appendChild(g3);
-    const off = document.createElement('button'); off.type = 'button'; off.className = 'btn ghost'; off.style.marginTop = '10px'; off.textContent = '✋ ' + L('شيل السلاح', 'Put away'); off.onclick = () => { equip(null); TA.closeAll(); }; el.appendChild(off);
+    const off = document.createElement('button'); off.type = 'button'; off.className = 'btn ghost'; off.style.cssText = 'margin:10px 0 64px'; off.textContent = '✋ ' + L('شيل السلاح', 'Put away'); off.onclick = () => { equip(null); TA.closeAll(); }; el.appendChild(off);
   }, true);
 }
 function ui() {
@@ -458,7 +489,7 @@ function frame(now) {
   const b = $('armBtn'); if (b) b.hidden = !$('hud') || getComputedStyle($('hud')).display === 'none' || $('hud').hidden;
   cd -= dt; if (nukeCd > 0) nukeCd -= dt; if (airCd > 0) airCd -= dt; if (supCd > 0) supCd -= dt;
   if (armor > 0 && !vest) vest = vestMesh(); if (vest) { if (armor <= 0) { killObj(vest); vest = null; } else if (vest.parent !== m) m.add(vest); }
-  stepCrates(dt, m);
+  stepCrates(dt, m); stepArmory(m, sc);
   if (held && held.parent !== m) { m.add(held); held.position.set(.35, 1.45, .45); }
   if (held) { swing = Math.max(0, swing - dt); held.rotation.x = swing > 0 ? Math.sin((1 - swing / .25) * Math.PI) * 1.3 : 0; }
   if (dead > 0) {
@@ -472,6 +503,7 @@ function frame(now) {
   const pn = performance.now();
   for (const r of remotes.values()) {
     if (pn - r.seen > 7000) { dropRemote(r.id); continue; }
+    if (r.root.parent !== sc) sc.add(r.root);
     r.root.position.lerp(r.tp, Math.min(1, dt * 10));
     let dy = r.ty - r.g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.g.rotation.y += dy * Math.min(1, dt * 10);
     r.hurt = Math.max(0, r.hurt - dt); r.red.material.opacity = r.hurt > 0 ? .55 * r.hurt / .3 : 0;
@@ -490,6 +522,6 @@ function boot() {
   ui(); connect(); requestAnimationFrame(frame);
   // a tab in the background gets no frames: keep the player alive for the others
   setInterval(() => { if (performance.now() - last > 900) { T += 1; send(T); } }, 1000);
-  window.DS_ARMS = { W, equip: id => equip(WB[id]), fire: () => fire(T), order, state: () => ({ hp, armor, crates: crates.length, dead, cur: cur && cur.id, shots: shots.length, fx: fx.length, remotes: [...remotes.values()].map(r => ({ vest: !!r.vest, id: r.id, n: r.name, hp: r.hp, x: +r.root.position.x.toFixed(1), z: +r.root.position.z.toFixed(1), w: r.w })), joined }), hurt: takeDamage, id: myId };
+  window.DS_ARMS = { W, equip: id => equip(WB[id]), fire: () => fire(T), arm: ARM, order, state: () => ({ hp, armor, crates: crates.length, dead, cur: cur && cur.id, shots: shots.length, fx: fx.length, remotes: [...remotes.values()].map(r => ({ vest: !!r.vest, id: r.id, n: r.name, hp: r.hp, x: +r.root.position.x.toFixed(1), z: +r.root.position.z.toFixed(1), w: r.w })), joined }), hurt: takeDamage, id: myId };
 }
 boot();

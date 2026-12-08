@@ -248,7 +248,7 @@ body.v-app #app,body.v-wa #wa,body.v-ideas #ideas,body.v-helper #helper,body.v-p
 <p class="lead" id="d9L">يوم 9 ديسمبر الساعة 12 بالليل الموقع الجديد بيفتح، وبعدين كل ساعة من 1 لـ 12 بتنزل حاجة جديدة. إيفنت الفيروس العملاق يومين كاملين 9 و10/12 (الميدالية البلاتينيوم موجودة اليومين دول بس!)، وإيفنتات زيادة يوم 11 و12/12.</p>
 <figure style="margin:14px 0 6px"><canvas data-coder912 style="width:100%;aspect-ratio:16/9;border-radius:18px;display:block;background:#0f172a"></canvas><figcaption id="d9Cap" style="text-align:center;font-weight:800;margin-top:8px;opacity:.85">💻 ورا الكواليس: الديناصور قاعد على مكتبه بيبرمج التحديث ده (والكرواسون بيتخبز جنبه 🥐)</figcaption></figure>
 <div id="d9List"></div><div data-mark912></div></div></div></section>
-<script src="assets/js/ds_drop.js?v=V02"></script><script src="assets/js/coder912.js?v=V03" defer></script><script src="assets/js/mark912.js?v=V01" defer></script>
+<script src="assets/js/ds_timer.js?v=V01" data-btn></script><script src="assets/js/ds_drop.js?v=V03"></script><script src="assets/js/coder912.js?v=V03" defer></script><script src="assets/js/mark912.js?v=V01" defer></script>
 <script>(function(){var en=(localStorage.getItem('aser_lang')||'ar')==='en';if(en){document.getElementById('d9H').textContent='The biggest update in DINOSPEAR history';document.getElementById('d9L').textContent='9 December at midnight the new site opens, then one new part every hour from 1 to 12. The giant virus event runs two full days, 9 and 10 Dec (platinum medals exist only on those two days!), with extra events on 11 and 12 Dec.';document.getElementById('d9Cap').textContent='💻 Behind the scenes: the dino at its desk coding this update (with a croissant baking 🥐)'}DSDrop.list(document.getElementById('d9List'))})();</script><!--/DEC9-ZONE--><script src="assets/js/movie912.js?v=V02"></script>
 <section id="video" data-v="home"><div class="wrap">
   <span class="kicker" data-i="v_k"></span><h2 data-i="v_h"></h2>
@@ -353,7 +353,7 @@ body.v-app #app,body.v-wa #wa,body.v-ideas #ideas,body.v-helper #helper,body.v-p
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="key.js"></script>
-<script src="assets/js/rotate.js?v=V912b" data-noask></script>
+<script src="assets/js/rotate.js?v=V912c" data-noask></script>
 <script src="assets/js/ds_auth.js?v=V67"></script><script src="assets/js/ds_account.js?v=V67"></script>
 <script src="assets/js/home.js?v=V74"></script><script src="assets/js/ds_playmode.js?v=V70"></script><script src="assets/js/events.js?v=V66" defer></script><script src="assets/js/changes.js?v=V64" defer></script><script src="assets/js/translate.js?v=V64" defer></script>
 <div class="sheet" id="offSheet" hidden><div class="box" style="text-align:center">
@@ -377,12 +377,12 @@ try{if(localStorage.getItem('ds_d9mini')==='1')box.classList.add('mini')}catch(e
 box.onclick=function(){box.classList.toggle('mini');try{localStorage.setItem('ds_d9mini',box.classList.contains('mini')?'1':'0')}catch(e){}};
 function p(n){return(n<10?'0':'')+n}
 function tick(){var n=Date.now();
- if(n>=L){box.hidden=true;return}
+ if(n>=L||(window.DSTimer&&DSTimer.off())){box.hidden=true;return}
  if(n<S){box.hidden=true;return}
  var s=Math.floor((L-n)/1000);box.hidden=false;box.classList.toggle('last',s<=60);
  document.getElementById('d9h').textContent=p(Math.floor(s/3600));document.getElementById('d9m').textContent=p(Math.floor(s/60)%60);document.getElementById('d9s').textContent=p(s%60)}
 tick();setInterval(tick,1000)})();</script>
 <!--/DEC9-SWITCH-->
-<script src="assets/js/ds_bosses.js?v=V02"></script><script src="assets/js/ds_bossq.js?v=V04" defer></script>
+<script src="assets/js/ds_bosses.js?v=V03"></script><script src="assets/js/ds_bossq.js?v=V04" defer></script>
 </body>
 </html>

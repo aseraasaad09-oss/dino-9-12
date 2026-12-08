@@ -5,7 +5,7 @@
   var touch = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   var me = document.currentScript, noAsk = me && me.hasAttribute('data-noask'), inFrame = window.top !== window;
   // V04: every game also gets the ⚙ "move / resize controls" editor (touch_layout.js next to this file)
-  try { if (me && me.src && !window.DS_TL) { var tl = document.createElement('script'); tl.src = me.src.replace(/rotate\.js(\?.*)?$/, 'touch_layout.js?v=V02'); tl.defer = true; document.head.appendChild(tl); } } catch (e) {}
+  try { if (me && me.src && !window.DS_TL) { var tl = document.createElement('script'); tl.src = me.src.replace(/rotate\.js(\?.*)?$/, 'touch_layout.js?v=V65'); tl.defer = true; document.head.appendChild(tl); } } catch (e) {}
   // V08: change any keyboard key in every game + ⚙ / F2 on computers (ds_keys.js next to this file)
   try { if (me && me.src && !window.DS_KEYS) { var dk = document.createElement('script'); dk.src = me.src.split('rotate.js')[0] + 'ds_keys.js?v=V02'; document.head.appendChild(dk); } } catch (e) {}
   // V05: Back button + offline mode for every game (ds_mode.js next to this file)
@@ -72,6 +72,7 @@
     if (window.DS_TL && window.DS_TL.open && (touch || location.search.indexOf('tl=1') >= 0)) tiles.push({ id: 'tl', ic: '✋', l: t('أماكن التحكم', 'Control layout'), v: t('حرّك وكبّر الزراير', 'move & resize buttons'), c: '#a78bfa', run: function () { window.DS_TL.open(); } });
     if (window.DS_DESIGN) tiles.push({ id: 'design', ic: '🎨', l: t('ديزاين اللعبة', 'Game design'), v: t('عدّل الشكل', 'edit the look'), c: '#f59e0b', run: function () { window.DS_DESIGN(); } });
     tiles.push({ id: 'focus', ic: '🎯', l: t('اللعبة بس', 'Only the game'), v: focusOn ? t('شغّال', 'on') : t('يخبّي الرئيسية', 'hides the home'), on: focusOn, run: function () { window.DS_focus(); } });
+    tiles.push({ id: 'tm', ic: '⏳', l: t('تايمر الإيفنت', 'Event timer'), v: g('ds_timer_off', '0') === '1' ? t('متشال — كله مفتوح', 'off — all open') : t('شغّال · دوس تشيله', 'on · tap to remove'), on: g('ds_timer_off', '0') === '1', run: function () { if (window.DSTimer) return window.DSTimer.open(); var sc = document.createElement('script'); sc.src = BASE + 'assets/js/ds_timer.js?v=V01'; sc.onload = function () { window.DSTimer && window.DSTimer.open(); }; document.head.appendChild(sc); } });
     tiles.push({ id: 'rg', ic: '↺', l: t('ريستارت اللعبة', 'Restart game'), v: t('من الأول', 'from the start'), run: function () { location.reload(); } });
     tiles.push({ id: 'rs', ic: '🔄', l: t('ريستارت الموقع', 'Restart site'), v: t('يمسح النسخة القديمة', 'clears the old copy'), run: restartSite });
     tiles.push({ id: 'prof', ic: '👤', l: t('البروفايل', 'Profile'), v: t('صفحتك', 'your page'), run: function () { goTop(BASE + 'app/profile.html'); } });
@@ -89,6 +90,7 @@
       ['ds_fx', '✨', t('الجرافيك السينمائي (3D)', 'Cinema graphics (3D)'), [['1', t('شغّال', 'On')], ['0', t('مقفول (أسرع)', 'Off (faster)')]], '1'],
       ['ds_motion', '🎞️', t('الحركة والأنيميشن', 'Motion & animation'), [['full', t('كاملة', 'Full')], ['less', t('قليلة (أريح)', 'Less (calmer)')]], 'full', function () { location.reload(); }],
       ['ds_bday', '🎂', t('تأثيرات عيد الميلاد', 'Birthday effects'), [['on', t('شغّالة', 'On')], ['off', t('مقفولة', 'Off')]], 'on', function () { location.reload(); }],
+      ['ds_big', '🔘', t('حجم التحكمات', 'Control size'), [['1', t('عادي', 'Normal')], ['1.2', t('كبير', 'Big')], ['1.4', t('كبير جدًا', 'Very big')]], touch ? '1.2' : '1'],
       ['ds_rot_btn', '📱', t('زرار لف الشاشة', 'Turn-screen button'), [['on', t('في الشريط', 'In the bar')], ['off', t('مخفي', 'Hidden')]], 'on'],
       ['ds_dock_side', '📐', t('تنسيق: مكان الشريط', 'Layout: bar side'), [['right', t('يمين', 'Right')], ['left', t('شمال', 'Left')]], 'right'],
       ['ds_keep_city', '🏙', t('المدينة 3D ورا اللعبة', '3D city behind games'), [['0', t('لأ (أسرع)', 'No (faster)')], ['1', t('أيوه', 'Yes')]], '0'],
@@ -99,6 +101,7 @@
       tiles.push({ id: r[0], ic: r[1], l: r[2], v: r[3][i][1], keep: true, run: function (redraw) {
         var nx = r[3][(i + 1) % r[3].length][0]; st(r[0], nx);
         if (r[0] === 'ds_rot_btn' || r[0] === 'ds_dock_side') dockBuild();
+        if (r[0] === 'ds_big') { try { window.DS_TL && window.DS_TL.big && window.DS_TL.big(); } catch (er) {} }
         if (r[0] === 'ds_events') { try { window.DS_EVENTS && window.DS_EVENTS.apply(); } catch (er) {} }
         if (r[0] === 'ds_q' && window.DS_QUALITY) { try { window.DS_QUALITY.level = +nx; window.DS_QUALITY.apply && window.DS_QUALITY.apply(); } catch (er) {} }
         if (r[5]) { r[5](); return; }

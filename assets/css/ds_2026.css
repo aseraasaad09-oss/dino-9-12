@@ -109,33 +109,70 @@ nav.main a.on{background:var(--grad)!important;color:#fff!important}
 
 /* ===== phone layout: bottom tab bar ===== */
 #dsTab{display:none}
-@media (max-width:860px){
-  :root{--tabh:calc(70px + env(safe-area-inset-bottom))}
-  body.dsIn #dsTab{display:grid}
-  #dsTab{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:2000;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px;border-radius:24px;background:color-mix(in srgb,var(--bg2) 82%,transparent);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border:1px solid var(--line);box-shadow:0 20px 50px -16px rgba(30,10,90,.55)}
-  #dsTab a{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:18px;text-decoration:none;color:var(--muted);font-weight:800;font-size:11px;-webkit-tap-highlight-color:transparent;transition:color .2s}
-  #dsTab a span{font-size:22px;line-height:1.1;transition:transform .3s var(--spring)}
-  #dsTab a.on{color:#fff}
-  #dsTab a.on::before{content:"";position:absolute;inset:0;border-radius:18px;background:var(--grad);z-index:-1;animation:dsPop .3s var(--spring)}
-  #dsTab a.on span{transform:translateY(-1px) scale(1.12)}
-  #dsTab a:active span{transform:scale(.85)}
-  @keyframes dsPop{from{transform:scale(.6);opacity:0}}
-  body.dsIn{padding-bottom:var(--tabh)}
-  body.dsIn.v-full section.full .frame iframe{height:calc(100dvh - var(--hh,64px) - 16px - var(--tabh))!important}
-  body.dsIn.v-full .pc{height:calc(100dvh - var(--hh,64px) - 16px - var(--tabh))}
-  #dsZones .zg{grid-template-columns:repeat(2,1fr);gap:10px}
-  .zt{min-height:118px;border-radius:22px}.zt b{font-size:19px}.zt .e{font-size:38px}
-  .hero{padding-top:14px!important}.hero h1{font-size:clamp(40px,12vw,58px)!important}
-  .hero .cta .btn{flex:1 1 140px}
-  section{padding:28px 0!important}
-  #socialBtn span[data-i]{display:none}#socialBtn{padding:8px 10px!important;min-width:42px}
-  body.dsIn #dsSeason{bottom:calc(var(--tabh) + 10px)!important}
-  .sheet{align-items:flex-end!important;padding:0!important}
-  .sheet .box{border-radius:26px 26px 0 0!important;max-width:none!important;padding-bottom:calc(22px + env(safe-area-inset-bottom))!important;animation:dsUp .28s var(--ease)}
-  @keyframes dsUp{from{transform:translateY(40%);opacity:.4}}
-  footer{padding-bottom:calc(40px + var(--tabh))}
-}
-@media (max-width:380px){#dsTab a{font-size:10px}#dsTab a span{font-size:20px}}
+/* ===== PHONE (bottom tab bar, 2 tiles a row, bottom sheets) ===== */
+html[data-dev="phone"]{--tabh:calc(70px + env(safe-area-inset-bottom))}
+html[data-dev="phone"] body.dsIn #dsTab{display:grid}
+html[data-dev="phone"] #dsTab{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:2000;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px;border-radius:24px;background:color-mix(in srgb,var(--bg2) 82%,transparent);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border:1px solid var(--line);box-shadow:0 20px 50px -16px rgba(30,10,90,.55)}
+html[data-dev="phone"] #dsTab a{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:18px;text-decoration:none;color:var(--muted);font-weight:800;font-size:11px;-webkit-tap-highlight-color:transparent;transition:color .2s}
+html[data-dev="phone"] #dsTab a span{font-size:22px;line-height:1.1;transition:transform .3s var(--spring)}
+html[data-dev="phone"] #dsTab a.on{color:#fff}
+html[data-dev="phone"] #dsTab a.on::before{content:"";position:absolute;inset:0;border-radius:18px;background:var(--grad);z-index:-1;animation:dsPop .3s var(--spring)}
+html[data-dev="phone"] #dsTab a.on span{transform:translateY(-1px) scale(1.12)}
+html[data-dev="phone"] #dsTab a:active span{transform:scale(.85)}
+@keyframes dsPop{from{transform:scale(.6);opacity:0}}
+html[data-dev="phone"] body.dsIn{padding-bottom:var(--tabh)}
+html[data-dev="phone"] body.dsIn.v-full section.full .frame iframe{height:calc(100dvh - var(--hh,64px) - 16px - var(--tabh))!important}
+html[data-dev="phone"] body.dsIn.v-full .pc{height:calc(100dvh - var(--hh,64px) - 16px - var(--tabh))}
+html[data-dev="phone"] #dsZones .zg{grid-template-columns:repeat(2,1fr);gap:10px}
+html[data-dev="phone"] .zt{min-height:118px;border-radius:22px}html[data-dev="phone"] .zt b{font-size:19px}html[data-dev="phone"] .zt .e{font-size:38px}
+html[data-dev="phone"] .hero{padding-top:14px!important}html[data-dev="phone"] .hero h1{font-size:clamp(40px,12vw,58px)!important}
+html[data-dev="phone"] .hero .cta .btn{flex:1 1 140px}
+html[data-dev="phone"] section{padding:28px 0!important}
+html[data-dev="phone"] #socialBtn span[data-i]{display:none}html[data-dev="phone"] #socialBtn{padding:8px 10px!important;min-width:42px}
+html[data-dev="phone"] body.dsIn #dsSeason{bottom:calc(var(--tabh) + 10px)!important}
+html[data-dev="phone"] .sheet{align-items:flex-end!important;padding:0!important}
+html[data-dev="phone"] .sheet .box{border-radius:26px 26px 0 0!important;max-width:none!important;padding-bottom:calc(22px + env(safe-area-inset-bottom))!important;animation:dsUp .28s var(--ease)}
+@keyframes dsUp{from{transform:translateY(40%);opacity:.4}}
+html[data-dev="phone"] footer{padding-bottom:calc(40px + var(--tabh))}
+/* ===== TABLET / iPad (side rail, 3 tiles a row, roomy touch targets) ===== */
+html[data-dev="tablet"]{--rail:92px}
+html[data-dev="tablet"] body.dsIn #dsTab{display:flex}
+html[data-dev="tablet"] #dsTab{position:fixed;top:calc(var(--hh,64px) + 14px);bottom:14px;inset-inline-start:12px;width:calc(var(--rail) - 16px);z-index:2000;flex-direction:column;justify-content:center;gap:8px;padding:10px 6px;border-radius:28px;background:color-mix(in srgb,var(--bg2) 82%,transparent);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border:1px solid var(--line);box-shadow:0 20px 50px -16px rgba(30,10,90,.5)}
+html[data-dev="tablet"] #dsTab a{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 2px;border-radius:20px;text-decoration:none;color:var(--muted);font-weight:800;font-size:12px;-webkit-tap-highlight-color:transparent}
+html[data-dev="tablet"] #dsTab a span{font-size:28px;line-height:1.1;transition:transform .3s var(--spring)}
+html[data-dev="tablet"] #dsTab a.on{color:#fff}
+html[data-dev="tablet"] #dsTab a.on::before{content:"";position:absolute;inset:0;border-radius:20px;background:var(--grad);z-index:-1}
+html[data-dev="tablet"] #dsTab a:active span{transform:scale(.85)}
+html[data-dev="tablet"] body.dsIn{padding-inline-start:var(--rail)}
+html[data-dev="tablet"] body.dsIn header{padding-inline-start:var(--rail)}
+html[data-dev="tablet"] #dsZones .zg{grid-template-columns:repeat(3,1fr);gap:14px}
+html[data-dev="tablet"] .zt{min-height:150px;border-radius:26px}html[data-dev="tablet"] .zt b{font-size:22px}
+html[data-dev="tablet"] .zt.big{grid-column:span 3}
+html[data-dev="tablet"] .hero h1{font-size:clamp(48px,8vw,76px)!important}
+html[data-dev="tablet"] .btn,html[data-dev="tablet"] button{min-height:44px}
+html[data-dev="tablet"] .sheet .box{max-width:640px!important;border-radius:28px!important}
+html[data-dev="tablet"] #socialBtn span[data-i]{display:none}
+/* landscape phone: narrow rail, the bottom bar would eat the short screen */
+html[data-dev="phone-land"]{--rail:68px}
+html[data-dev="phone-land"] body.dsIn #dsTab{display:flex}
+html[data-dev="phone-land"] #dsTab{position:fixed;top:8px;bottom:8px;inset-inline-start:calc(6px + env(safe-area-inset-left));width:58px;z-index:2000;flex-direction:column;justify-content:space-evenly;padding:4px;border-radius:22px;background:color-mix(in srgb,var(--bg2) 86%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line)}
+html[data-dev="phone-land"] #dsTab a{position:relative;display:flex;justify-content:center;padding:6px 0;border-radius:16px;text-decoration:none;color:var(--muted)}
+html[data-dev="phone-land"] #dsTab a em{display:none}
+html[data-dev="phone-land"] #dsTab a span{font-size:22px}
+html[data-dev="phone-land"] #dsTab a.on{color:#fff}
+html[data-dev="phone-land"] #dsTab a.on::before{content:"";position:absolute;inset:0;border-radius:16px;background:var(--grad);z-index:-1}
+html[data-dev="phone-land"] body.dsIn{padding-inline-start:var(--rail)}
+html[data-dev="phone-land"] #dsZones .zg{grid-template-columns:repeat(4,1fr);gap:8px}
+html[data-dev="phone-land"] .zt{min-height:96px;border-radius:18px;padding:10px}html[data-dev="phone-land"] .zt b{font-size:16px}html[data-dev="phone-land"] .zt small{display:none}html[data-dev="phone-land"] .zt .e{font-size:30px}
+html[data-dev="phone-land"] #socialBtn span[data-i]{display:none}
+/* ===== DESKTOP (wide, header on top, hover depth, 4 tiles) ===== */
+html[data-dev="desktop"] .wrap{max-width:min(1280px,calc(100% - 64px))}
+html[data-dev="desktop"] #dsZones .zg{grid-template-columns:repeat(4,1fr);gap:18px}
+html[data-dev="desktop"] .zt{min-height:168px;padding:20px;border-radius:28px}
+html[data-dev="desktop"] .zt b{font-size:26px}html[data-dev="desktop"] .zt small{font-size:14px}
+html[data-dev="desktop"] .zt:hover{transform:translateY(-8px) scale(1.02);box-shadow:0 30px 60px -20px rgba(40,20,120,.6)}
+html[data-dev="desktop"] .hero h1{font-size:clamp(64px,6.2vw,104px)!important}
+@media (max-width:380px){html[data-dev="phone"] #dsTab a{font-size:10px}html[data-dev="phone"] #dsTab a span{font-size:20px}}
 /* 9/12 countdown sits above the tab bar's world, never under the notch */
 #dec9Count{top:calc(env(safe-area-inset-top) + var(--hh,64px) + 6px)!important}
 
@@ -152,3 +189,6 @@ body.v-chess #chess{display:block}
 .zt .e{color:#fff}.zt .e svg{width:44px;height:44px;stroke-width:1.8}
 #socialBtn{color:#fff!important}#socialBtn svg{width:22px;height:22px}
 #dsTab a span svg{width:24px;height:24px}
+/* the floating clip button lives on the rail's side in Arabic: push it past the rail */
+html[dir="rtl"][data-dev="tablet"] #dscap,html[dir="rtl"][data-dev="phone-land"] #dscap{right:calc(var(--rail) + 8px)!important}
+html[data-dev="desktop"] #dsZones .zt:nth-last-child(-n+2){grid-column:span 2}

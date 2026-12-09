@@ -104,15 +104,18 @@
         } else attach(room);
       } });
     }
-    if (window.DSNet) go(); else load(ROOT + 'assets/js/ds_net.js?v=V04').then(go).catch(function () { alert(T('Could not load', 'معرفتش أحمّل')); });
+    if (window.DSNet) go(); else load(ROOT + 'assets/js/ds_net.js?v=V05').then(go).catch(function () { alert(T('Could not load', 'معرفتش أحمّل')); });
   }
   function button() {
     if (document.getElementById('dsRemoteBtn') || /[?&]embed=1/.test(location.search)) return;
     var b = document.createElement('button'); b.type = 'button'; b.id = 'dsRemoteBtn'; b.textContent = '📲 ' + T('Friend on another phone', 'صاحبي على تليفونه');
-    b.style.cssText = 'position:fixed;z-index:2147482000;left:calc(8px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 12px;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;font:800 12px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);opacity:.92';
+    b.style.cssText = 'position:fixed;z-index:2147482000;left:calc(8px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));border:1px solid rgba(255,255,255,.35);border-radius:999px;min-height:40px;min-width:40px;padding:8px 14px;background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;font:800 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);opacity:.92;transition:opacity .2s';
     b.onclick = start; document.body.appendChild(b);
+    var full = b.textContent; b.title = full.slice(3); b.setAttribute('aria-label', full.slice(3));
+    var mini = function () { b.textContent = '📲'; b.style.padding = '8px'; b.style.opacity = '.75'; }, big = function () { b.textContent = full; b.style.padding = '8px 14px'; b.style.opacity = '.92'; };
+    setTimeout(mini, 6000); b.addEventListener('mouseenter', big); b.addEventListener('focus', big); b.addEventListener('mouseleave', mini); b.addEventListener('blur', mini);
     if (/[#&]lo=/.test(location.hash || '')) setTimeout(start, 700);   // opened from a pairing QR
   }
-  window.DSRemote = { ver: 'V01', start: start, attach: attach, button: button };
+  window.DSRemote = { ver: 'V02', start: start, attach: attach, button: button };
   if (document.currentScript && !/[?&]nobtn=1/.test(document.currentScript.src)) { if (document.body) button(); else document.addEventListener('DOMContentLoaded', button); }
 })();

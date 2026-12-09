@@ -59,7 +59,7 @@
     document.head.appendChild(s);
   }
   // V04: 📶 play next to a friend with no internet (assets/js/ds_local.js, direct phone-to-phone)
-  function loadLocal(cb) { if (window.DSLocal) return cb(); load(ROOT + 'assets/js/ds_local.js?v=V01').then(cb).catch(function () { toast(T('Could not load nearby play', 'معرفتش أحمّل اللعب جنب بعض')); }); }
+  function loadLocal(cb) { if (window.DSLocal) return cb(); load(ROOT + 'assets/js/ds_local.js?v=V02').then(cb).catch(function () { toast(T('Could not load nearby play', 'معرفتش أحمّل اللعب جنب بعض')); }); }
   function localBtn(o, close) {
     return '<div class="dsn-r"><button class="dsn-b sec" id="dsnLocal" type="button">📶 ' + esc(T('Nearby — no internet', 'جنب بعض — من غير نت')) + '</button></div>';
   }
@@ -232,7 +232,7 @@
   function rng(seed) { var a = seed >>> 0; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
   window.DSNet = {
-    ver: 'V04', id: myId, room: null, offline: offline, name: myName, T: T, esc: esc, toast: toast, modal: modal, colors: COLS,
+    ver: 'V05', id: myId, room: null, offline: offline, name: myName, T: T, esc: esc, toast: toast, modal: modal, colors: COLS,
     lobby: lobby, waiting: waiting, join: makeRoom, race: race, rng: rng, client: client,
     score: function (n) { if (!R.on) return; R.score = n; push(false); },
     status: function (s) { if (!R.on) return; R.st = s; push(true); },

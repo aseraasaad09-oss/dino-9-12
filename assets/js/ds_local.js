@@ -196,7 +196,7 @@
     function close() { try { bc && bc.close(); } catch (e) {} bg.remove(); if (o.onClose) o.onClose(); }
     function status(s) { var e = $('dlMsg'); if (e) e.textContent = s || ''; }
     function qrBlock(text, label) {
-      return '<small>' + esc(label) + '</small><div style="text-align:center;margin:8px 0"><canvas id="dlQR" style="width:min(300px,86vw);height:auto;image-rendering:pixelated;border:3px solid #0b0b12;border-radius:10px"></canvas></div>' +
+      return '<small>' + esc(label) + '</small><div style="text-align:center;margin:8px 0"><canvas id="dlQR" style="width:min(300px,86vw,62vh);height:auto;image-rendering:pixelated;border:3px solid #0b0b12;border-radius:10px"></canvas></div>' +
         '<div class="dsn-r"><button class="dsn-b gray" id="dlCopy" type="button">📋 ' + esc(T('Copy code', 'انسخ الكود')) + '</button></div>';
     }
     function drawQR(text) { var c = $('dlQR'); if (!c) return; try { var q = QR.draw(c, text, 5); } catch (e) { c.replaceWith(document.createTextNode(T('Code too long for a QR — use copy/paste.', 'الكود طويل على الـQR — استخدم النسخ واللصق.'))); } var b = $('dlCopy'); if (b) b.onclick = function () { try { navigator.clipboard.writeText(text); } catch (e) {} b.textContent = '✅ ' + T('Copied', 'اتنسخ'); }; }

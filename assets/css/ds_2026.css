@@ -182,7 +182,7 @@ html[data-dev="desktop"] .hero h1{font-size:clamp(64px,6.2vw,104px)!important}
 @media (prefers-reduced-motion:reduce){body::before,.dsRv,.zt,.zt .e,#dec9z>.wrap>div::before,.dsConf{animation:none!important;transition:none!important}.dsRv{opacity:1;transform:none}.dsConf{display:none}}
 html[data-motion="off"] body::before,html[data-motion="off"] .dsConf{display:none}
 html[data-motion="off"] .dsRv{opacity:1;transform:none}
-body.v-chess #chess{display:block}
+body.v-chess #chess,body.v-studio #studio{display:block}
 #chTabs .btn{box-shadow:none}
 /* icons.js swaps emoji for line icons: keep them white and big on the colour tiles + the reels button */
 .zt .e .ds-ic,#socialBtn .ds-ic,#dsTab .ds-ic{color:currentColor!important}
